@@ -1,0 +1,696 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+
+/*
+ * Design tokens — 02_Whitelabel Base (Figma, fileKey oAtzbQ1yuy1NP6LreXjQG8),
+ * with the brand of the POS (prototypes/till-v2.html, the "leaf" theme).
+ *
+ * The token NAMES are the console's own, so no component had to be renamed;
+ * their VALUES now come from the design system. Where the DS has no value the
+ * one used is marked (derived) — the DS defines no dark mode, so there is none.
+ *
+ * DS → value
+ *   text_dark #262626 · text_neutral #737373 · text_disable #d4d4d4
+ *   bg_light #fff · bg_neutral_50 #fafafa · bg_disable #f5f5f5 · bg_dark #262626
+ *   border_neutral / border_disable #e5e5e5 · Black-Alpha/200 #0000001c
+ *   Informative #eff5ff / #2570eb · Success #f8fef0 / #28a228
+ *   Warning #fffbeb / #f9a006 · Error #fff1f2 / #e41e32 · bg_error-hover #9e1624
+ *   Brand: the DS's #1e55af is replaced by the POS brand #0b5144; its tints are
+ *   the POS's own (--accent-soft #e4f1ec, --surface-2 #eef4f0, --bar-2 #dcebe3).
+ */
+:root {
+  /* brand (POS) */
+  --accent-500: #0b5144;
+  --accent-600: #0b5144;
+  --accent-700: #0b5144;
+  --accent-800: #083e34;
+  --accent-hover: #083e34;
+  --accent-active: #083e34;
+  --accent-deep: #09453a;
+  --accent-selected: #083e34;
+  --accent-tint-90: #dcebe3;
+  --accent-tint-93: #dcebe3;
+  --accent-tint-94: #e4f1ec;
+  --accent-tint-95: #e4f1ec;
+  --accent-tint-96: #eef4f0;
+  --accent-tint-97: #eef4f0;
+  --accent-line: #0b5144;
+  --accent-line-hover: #0b5144;
+  --accent-line-active: #083e34;
+  --accent-line-soft: #dcebe3;
+  --accent-line-badge: #dcebe3;
+  --accent-disabled: #f5f5f5;
+  --accent-disabled-ink: #d4d4d4;
+  --on-accent: #fff;
+  /* the POS's focus ring: 3px of the brand */
+  --focus-ring: #0b5144;
+  --error-ring: #e41e32;
+
+  /* text */
+  --ink-heading: #262626;
+  --ink: #262626;
+  --ink-strong: #262626;
+  --ink-subtle: #262626;
+  --ink-secondary: #737373;
+  --ink-muted: #737373;
+  --ink-weekday: #737373;
+  --ink-disabled: #d4d4d4;
+  --ink-nav: #525252; /* (derived) sidebar items, as prototypes/hq-console.html */
+
+  /* lines */
+  --line-control: #e5e5e5;
+  --line-input: #e5e5e5;
+  --line-input-hover: #d4d4d4; /* (derived) */
+  --line-popup: #e5e5e5;
+  --line-hair: #e5e5e5;
+  --line-hair-soft: #e5e5e5;
+  --line-dashed: #d4d4d4; /* (derived) */
+  --line-chevron: #d4d4d4; /* (derived) */
+  --table-hair: #e5e5e5;
+  --table-line: #e5e5e5;
+  --disabled-line: #e5e5e5;
+
+  /* fills */
+  --surface: #fff;
+  --background: #fff;
+  --fill-hover: #fafafa;
+  --fill-active: #f5f5f5;
+  --fill-menu: #f5f5f5;
+  --table-band: #fafafa;
+  --table-head: #fafafa;
+  --disabled-bg: #f5f5f5;
+  --disabled-fill: #e5e5e5;
+  --disabled-fill-line: #e5e5e5;
+  --skeleton: #f5f5f5;
+  --switch-off: #e5e5e5; /* (derived) */
+  --switch-off-line: #d4d4d4; /* (derived) */
+  --secondary-fill: var(--fill-menu);
+
+  /* semantic: one surface, one colour for border and text */
+  --info: #2570eb;
+  --info-bg: #eff5ff;
+  --success: #28a228;
+  --success-bg: #f8fef0;
+  --success-text: #28a228;
+  --success-line: #28a228;
+  --warning: #f9a006;
+  --warning-bg: #fffbeb;
+  --warning-text: #f9a006;
+  --warning-line: #f9a006;
+  --error: #e41e32;
+  --error-text: #e41e32;
+  --error-badge-text: #e41e32;
+  --error-bg: #fff1f2;
+  --error-bg-soft: #fff1f2;
+  /* The DS alert surfaces under names Sonner doesn't redefine inside the
+     toaster (it sets its own --success-bg, --info-bg, …). */
+  --alert-success: #f8fef0;
+  --alert-info: #eff5ff;
+  --alert-warning: #fffbeb;
+  --alert-error: #fff1f2;
+  --error-line: #e41e32;
+  --destructive: #e41e32;
+  --destructive-line: #e41e32;
+  --destructive-hover: #9e1624;
+  --destructive-disabled: #f5f5f5;
+  --destructive-disabled-ink: #d4d4d4;
+  --neutral-bg: #fafafa;
+  --neutral-line: #e5e5e5;
+  --neutral-text: #262626; /* (derived) the DS's neutral colour is #e5e5e5, too pale for text */
+
+  /* calendar */
+  --calendar: #f5f5f5;
+  --calendar-line: #e5e5e5;
+  --calendar-band: #f5f5f5;
+  --calendar-nav: #f5f5f5;
+  --calendar-outside: #d4d4d4;
+  --calendar-disabled: #d4d4d4;
+  --calendar-strike: #d4d4d4;
+  --calendar-selected: var(--accent-500);
+  --calendar-selected-ink: var(--on-accent);
+  --calendar-today: #262626;
+  --today: var(--accent-500);
+
+  /* elevation: the DS's button inner shadow; popups and dialogs (derived) */
+  --knob-shadow: 0 1px 2px #0000001c;
+  --overlay: #000000ad; /* BG/bg_overlay-dark */
+  --shadow-popup: 0 8px 24px #0000001a, 0 2px 6px #0000000d;
+  --shadow-toast: 0 8px 24px #00000024, 0 2px 6px #0000000f;
+  --shadow-modal: 0 0 8px #0000001a; /* the DS popup and tooltip shadow */
+  --shadow-panel: none;
+  --secondary-bevel: inset 0 1px 0 1px #fff, inset 0 -1px 0 1px #dfe2e766, 0 1px 2px #dfe2e780;
+  --outline-bevel: inset 0 1px 0 #fff, 0 2px 4px #090b0b14;
+  --tooltip: #262626;
+  --tooltip-ink: #fff;
+
+  /* shadcn aliases */
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--accent-500);
+  --primary-foreground: #fff;
+  --secondary: var(--fill-hover);
+  --secondary-foreground: var(--ink-strong);
+  --muted: var(--fill-hover);
+  --muted-foreground: var(--ink-secondary);
+  --accent: var(--fill-menu);
+  --accent-foreground: var(--ink);
+  --destructive-foreground: #fff;
+  --border: var(--line-control);
+  --input: var(--line-input);
+  --ring: var(--focus-ring);
+  --radius: 12px;
+  --font-sans: var(--font-inter,"Inter"), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-plex-mono,"IBM Plex Mono"), monospace;
+}
+
+@theme inline {
+  /* The DS type scale (Inter): xs 12/16 · sm 14/24 · md 16/24 · lg 18/32. */
+  --text-sm--line-height: 24px;
+  --text-lg--line-height: 32px;
+  --font-sans: var(--font-inter, "Inter"), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-plex-mono, "IBM Plex Mono"), monospace;
+  --color-overlay: var(--overlay);
+  --radius-control: 10px;
+  --radius-md: 8px;
+  --radius-xl: 12px;
+  --shadow-popup: var(--shadow-popup);
+  --shadow-toast: var(--shadow-toast);
+  --shadow-modal: var(--shadow-modal);
+  --shadow-panel: var(--shadow-panel);
+  --color-accent-500: var(--accent-500);
+  --color-accent-600: var(--accent-600);
+  --color-accent-700: var(--accent-700);
+  --color-accent-800: var(--accent-800);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-active: var(--accent-active);
+  --color-accent-deep: var(--accent-deep);
+  --color-accent-tint-90: var(--accent-tint-90);
+  --color-accent-tint-93: var(--accent-tint-93);
+  --color-accent-tint-94: var(--accent-tint-94);
+  --color-accent-tint-95: var(--accent-tint-95);
+  --color-accent-tint-96: var(--accent-tint-96);
+  --color-accent-tint-97: var(--accent-tint-97);
+  --color-accent-line: var(--accent-line);
+  --color-accent-line-hover: var(--accent-line-hover);
+  --color-accent-line-active: var(--accent-line-active);
+  --color-accent-line-soft: var(--accent-line-soft);
+  --color-accent-line-badge: var(--accent-line-badge);
+  --color-ink-heading: var(--ink-heading);
+  --color-ink: var(--ink);
+  --color-ink-strong: var(--ink-strong);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-disabled: var(--ink-disabled);
+  --color-ink-nav: var(--ink-nav);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-ink-weekday: var(--ink-weekday);
+  --color-line-control: var(--line-control);
+  --color-line-input: var(--line-input);
+  --color-line-input-hover: var(--line-input-hover);
+  --color-line-popup: var(--line-popup);
+  --color-line-hair: var(--line-hair);
+  --color-line-hair-soft: var(--line-hair-soft);
+  --color-line-dashed: var(--line-dashed);
+  --color-fill-hover: var(--fill-hover);
+  --color-fill-active: var(--fill-active);
+  --color-fill-menu: var(--fill-menu);
+  --color-disabled-bg: var(--disabled-bg);
+  --color-disabled-line: var(--disabled-line);
+  --color-disabled-fill: var(--disabled-fill);
+  --color-disabled-fill-line: var(--disabled-fill-line);
+  --color-switch-off: var(--switch-off);
+  --color-switch-off-line: var(--switch-off-line);
+  --color-table-band: var(--table-band);
+  --color-table-hair: var(--table-hair);
+  --color-table-line: var(--table-line);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-success-text: var(--success-text);
+  --color-success-line: var(--success-line);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-text: var(--warning-text);
+  --color-warning-line: var(--warning-line);
+  --color-error: var(--error);
+  --color-error-text: var(--error-text);
+  --color-error-badge-text: var(--error-badge-text);
+  --color-error-bg: var(--error-bg);
+  --color-error-bg-soft: var(--error-bg-soft);
+  --color-error-line: var(--error-line);
+  --color-destructive: var(--destructive);
+  --color-destructive-line: var(--destructive-line);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-neutral-bg: var(--neutral-bg);
+  --color-neutral-text: var(--neutral-text);
+  --color-neutral-line: var(--neutral-line);
+  --color-calendar: var(--calendar);
+  --color-calendar-line: var(--calendar-line);
+  --color-calendar-band: var(--calendar-band);
+  --color-calendar-nav: var(--calendar-nav);
+  --color-calendar-outside: var(--calendar-outside);
+  --color-calendar-disabled: var(--calendar-disabled);
+  --color-calendar-strike: var(--calendar-strike);
+  --color-calendar-selected: var(--calendar-selected);
+  --color-today: var(--today);
+  --color-surface: var(--surface);
+  --color-on-accent: var(--on-accent);
+  --color-secondary-fill: var(--secondary-fill);
+  --color-accent-selected: var(--accent-selected);
+  --color-line-chevron: var(--line-chevron);
+  --color-calendar-selected-ink: var(--calendar-selected-ink);
+  --color-calendar-today: var(--calendar-today);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-accent-disabled: var(--accent-disabled);
+  --color-accent-disabled-ink: var(--accent-disabled-ink);
+  --color-destructive-disabled: var(--destructive-disabled);
+  --color-destructive-disabled-ink: var(--destructive-disabled-ink);
+  --color-table-head: var(--table-head);
+  --color-skeleton: var(--skeleton);
+  --color-tooltip: var(--tooltip);
+  --color-tooltip-ink: var(--tooltip-ink);}
+
+/* ── Custom utilities ──────────────────────────────────────────────── */
+@utility focus-ring {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+@utility focus-ring-error {
+  outline: 3px solid var(--error-ring);
+  outline-offset: 2px;
+}
+@utility transition-control {
+  transition-property: background-color, border-color, color, box-shadow, outline-color;
+  transition-duration: 0.12s;
+  transition-timing-function: ease-in;
+}
+@utility popup {
+  background: var(--surface);
+  border: 1px solid var(--line-popup);
+  box-shadow: var(--shadow-popup);
+  border-radius: 12px; /* the DS radius; menus are not in the DS (derived) */
+}
+/* 02_Whitelabel Base › Input field, Size=40px: r12, pad 8/12. Text is
+   14px (text-sm), by decision: the DS's 16/24 read too large here. */
+@utility control {
+  box-sizing: border-box;
+  border-radius: 12px;
+  height: 40px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+/* The original console's raised buttons, kept by decision (see button.tsx). */
+@utility shadow-flat {
+  box-shadow: none;
+}
+@utility bevel-primary-active {
+  box-shadow: inset 0 1px 0 1px #062923b3;
+}
+@utility bevel-outline-active {
+  box-shadow: inset 0 1px 2px #06292326;
+}
+@utility text-shadow-button {
+  text-shadow: 0 1px 1px #090b0b99;
+}
+@utility text-shadow-destructive {
+  text-shadow: 0 1px 1px #090b0b80;
+}
+@utility bevel-primary {
+  box-shadow: inset 0 1px #3c746980, inset 0 -1px 0 1px #07362d66, 0 2px 4px #090b0b1a;
+}
+@utility bevel-secondary {
+  box-shadow: var(--secondary-bevel);
+}
+@utility bevel-outline {
+  box-shadow: var(--outline-bevel);
+}
+@utility bevel-destructive {
+  box-shadow: inset 0 1px #ff787866, inset 0 -1px 0 1px #7800004d, 0 2px 4px #090b0b1a;
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ── Base ──────────────────────────────────────────────────────────── */
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  body {
+    background: var(--background);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The assistant, as the till draws it (till-v2 "leaf" theme, brand #0b5144).
+   Colours are the till's, not the DS's (derived): --ai-1 and --ai-2 tint the
+   row, --ai-visor is the eyelid that blinks over the visor. The avatar is
+   three layers on one square: the body, the eyelid, the star. At rest only
+   the eyelid moves (a blink every 5.4s) and the ring is still, so the corner
+   of a review screen has no running motion; on hover the ring runs and the
+   avatar comes alive, as on the till. No motion for reduced-motion users.
+   --------------------------------------------------------------------------- */
+:root {
+  --ai-1: #2f7a4f;
+  --ai-2: #bfe0cc;
+  --ai-visor: #0d3b22;
+}
+
+/* The till's ring at this console's 1px: two background layers, the fill on
+   the padding box and a brand-to-mint gradient on the border box, stretched
+   to 240% and, on hover, slid along so light runs round the edge. */
+.ai-entry {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--ai-1) 12%, var(--surface)),
+        color-mix(in srgb, var(--ai-2) 30%, var(--surface))
+      )
+      padding-box,
+    linear-gradient(135deg, var(--ai-1), var(--ai-2), var(--ai-1)) border-box;
+  background-size: 100% 100%, 240% 240%;
+  background-position: 0 0, 0% 50%;
+}
+.ai-entry:hover {
+  animation: aiRing 7s linear infinite;
+  background:
+    linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--ai-1) 18%, var(--surface)),
+        color-mix(in srgb, var(--ai-2) 45%, var(--surface))
+      )
+      padding-box,
+    linear-gradient(135deg, var(--ai-1), var(--ai-2), var(--ai-1)) border-box;
+  background-size: 100% 100%, 240% 240%;
+}
+@keyframes aiRing {
+  to { background-position: 0 0, 240% 50%; }
+}
+/* On the Assistant page the row is selected the way a menu item is: the flat
+   brand tint, no ring. */
+.ai-entry[aria-current="page"],
+.ai-entry[aria-current="page"]:hover {
+  animation: none;
+  background: var(--accent-tint-95);
+}
+.ai-entry[aria-current="page"]:hover {
+  background: var(--accent-tint-93);
+}
+
+.aiimg {
+  position: relative;
+  display: block;
+  flex: none;
+  background: url(/img/assistant.png) center / contain no-repeat;
+  transform-origin: 50% 60%;
+}
+.aiimg i {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+.ai-lid {
+  left: 30.5%;
+  top: 37.5%;
+  width: 47.7%;
+  height: 27.3%;
+  border-radius: 999px;
+  background: var(--ai-visor);
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+  animation: aiBlink 5.4s ease-in-out infinite;
+}
+.ai-s {
+  inset: 0;
+  background: url(/img/assistant-star.png) center / contain no-repeat;
+  transform-origin: 72% 14%;
+}
+.ai-entry:hover .aiimg {
+  animation: aiIdle 2.6s ease-in-out infinite;
+}
+.ai-entry:hover .ai-s {
+  animation: aiStar 1.8s ease-in-out infinite;
+}
+@keyframes aiIdle {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  22% { transform: translateY(-1px) rotate(-2.2deg) scale(1.03); }
+  48% { transform: translateY(0.5px) rotate(0deg) scale(1.05); }
+  74% { transform: translateY(-0.5px) rotate(2.2deg) scale(1.02); }
+}
+@keyframes aiBlink {
+  0%, 88% { transform: scaleY(0); }
+  91% { transform: scaleY(1); }
+  93.5% { transform: scaleY(1); }
+  96.5%, 100% { transform: scaleY(0); }
+}
+@keyframes aiStar {
+  0%, 46% { opacity: 0; transform: scale(0.4) rotate(-25deg); }
+  60% { opacity: 1; transform: scale(1.12) rotate(6deg); }
+  70%, 82% { opacity: 1; transform: scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: scale(0.4) rotate(18deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-entry, .aiimg, .ai-lid, .ai-s { animation: none; }
+  .ai-s { opacity: 1; transform: none; }
+}
+
+/* ---------------------------------------------------------------------------
+   Tables as cards. When a table no longer fits its column (Table measures it,
+   components/table.tsx), each row becomes a card: the first column is the
+   card's title across the top, the other cells are fields in a grid (as
+   many columns as fit, 120px each at least, so two on a phone), each the
+   column's header in small grey type over the value; empty fields are left
+   out, and the row's actions take the last free column, bottom right. The header row is hidden; its
+   names are the labels.
+   --------------------------------------------------------------------------- */
+[data-layout="cards"] {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+[data-layout="cards"] > table,
+[data-layout="cards"] > table > tbody {
+  display: block;
+  width: 100%;
+}
+[data-layout="cards"] > table > thead {
+  display: none;
+}
+[data-layout="cards"] > table > tbody > tr {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px 12px;
+  margin-bottom: 8px;
+  padding: 16px;
+  border: 1px solid var(--table-line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+[data-layout="cards"] > table > tbody > tr:last-child {
+  margin-bottom: 0;
+}
+/* A field: its label in small grey type over the value. */
+[data-layout="cards"] > table > tbody > tr > td {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  text-align: left;
+}
+[data-layout="cards"] > table > tbody > tr > td > * {
+  max-width: 100%;
+  min-width: 0;
+}
+/* A field with nothing in it ("—") is left out of the card. */
+[data-layout="cards"] > table > tbody > tr > td[data-empty="true"]:not(:first-child) {
+  display: none;
+}
+[data-layout="cards"] > table > tbody > tr > td::before {
+  content: attr(data-label);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+}
+[data-layout="cards"] > table > tbody > tr > td[data-label=""]::before,
+[data-layout="cards"] > table > tbody > tr > td:first-child::before {
+  content: none;
+}
+[data-layout="cards"] > table > tbody > tr > td[data-wide="true"] {
+  grid-column: 1 / -1;
+}
+/* The first column is the card's title, across the card. */
+[data-layout="cards"] > table > tbody > tr > td:first-child {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+/* In a card the label is the grey part, so every value reads in the main
+   ink — values a table row sets quiet turn full strength here — except a
+   date or time, which stays the least emphasis of all: regular, grey. A card
+   whose first column is a time keeps it as a grey line across the top and
+   takes its title from the next column. */
+[data-layout="cards"] > table > tbody > tr > td[data-emphasis="quiet"] {
+  color: var(--ink);
+}
+[data-layout="cards"] > table > tbody > tr > td[data-time="true"] {
+  color: var(--ink-secondary);
+  font-weight: 400;
+}
+[data-layout="cards"] > table > tbody > tr > td[data-time="true"]:first-child + td {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+[data-layout="cards"] > table > tbody > tr > td[data-time="true"]:first-child + td::before {
+  content: none;
+}
+/* The row's actions take the last column of the row they land on, at its
+   bottom right, instead of a row of their own. */
+[data-layout="cards"] > table > tbody > tr > td[data-label=""]:last-child:not(:first-child) {
+  grid-column-end: -1;
+  align-self: end;
+  align-items: flex-end;
+}
+/* On a phone the actions get a row of their own under a hairline, and the
+   buttons share it equally; on a tablet they stay in the last free column. */
+@media (max-width: 639px) {
+  [data-layout="cards"] > table > tbody > tr > td[data-label=""]:last-child:not(:first-child) {
+    grid-column: 1 / -1;
+    align-self: stretch;
+    align-items: stretch;
+    margin-top: 4px;
+    padding-top: 12px;
+    border-top: 1px solid var(--table-hair);
+  }
+  [data-layout="cards"] > table > tbody > tr > td[data-label=""]:last-child:not(:first-child) > * {
+    display: flex;
+    width: 100%;
+    gap: 8px;
+  }
+  [data-layout="cards"] > table > tbody > tr > td[data-label=""]:last-child:not(:first-child) > :is(button, a),
+  [data-layout="cards"] > table > tbody > tr > td[data-label=""]:last-child:not(:first-child) > * > :is(button, a) {
+    flex: 1 1 0;
+    width: auto;
+    /* A full-width button is the DS's 40px default size, not the 32px a
+       table row uses, so it isn't a thin strip. */
+    height: 40px;
+    margin-block: 0;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  /* A lone button sits straight in the (column) cell: full width, its own
+     height, not stretched or shrunk along the column. */
+  [data-layout="cards"] > table > tbody > tr > td[data-label=""]:last-child:not(:first-child) > :is(button, a) {
+    flex: none;
+    width: 100%;
+  }
+}
+
+/* A row whose only action is a "more" menu (⋯): in a card, on a phone or a
+   tablet, the menu sits icon-only in the card's top right corner and the
+   title keeps clear of it. */
+[data-layout="cards"] > table > tbody > tr:has([data-row-menu]) {
+  position: relative;
+}
+[data-layout="cards"] > table > tbody > tr:has([data-row-menu]) > td:first-child {
+  padding-right: 40px;
+}
+[data-layout="cards"] > table > tbody > tr > td[data-label=""]:last-child:not(:first-child):has([data-row-menu]) {
+  /* auto placement, so it is positioned against the card's padding box and
+     not against a grid area */
+  grid-column: auto;
+  grid-row: auto;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+[data-layout="cards"] > table > tbody > tr > td[data-label=""]:last-child:not(:first-child):has([data-row-menu]) > [data-row-menu] {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+}
+
+/* In a table, an action cell (a column with no visible header) that holds a
+   single chevron, icon or button centres it; two or more stay right-aligned
+   as a group. */
+[data-slot="table-container"]:not([data-layout="cards"]) td[data-label=""]:not(:first-child):is(
+    :has(> :is(button, a, svg):only-child),
+    :has(> div:only-child > :is(button, a):only-child)
+  ) {
+  text-align: center;
+}
+[data-slot="table-container"]:not([data-layout="cards"]) td[data-label=""]:not(:first-child) > div:only-child:has(> :is(button, a):only-child) {
+  justify-content: center;
+}
+/* Icons are blocks (preflight), so text-align can't centre one. */
+[data-slot="table-container"]:not([data-layout="cards"]) td[data-label=""]:not(:first-child) > svg:only-child {
+  margin-inline: auto;
+}
+
+/* An action column (no visible header) is only as wide as its buttons; the
+   columns with data share the rest. */
+[data-slot="table-container"]:not([data-layout="cards"]) td[data-label=""]:last-child:not(:first-child) {
+  width: 1px;
+  white-space: nowrap;
+}
+
+/* In a cell set strong, only the value is semibold: a grey note under or
+   beside it ("Set by hand", "No cost yet") stays regular. */
+td[data-emphasis="strong"] :is(.text-ink-muted, .text-ink-secondary) {
+  font-weight: 400;
+}
+
+/* A text field's clear button shows while it has focus and holds something
+   (components/ui/input.tsx). Beside a unit (kg, %, hours) the unit moves left
+   to make room. The browser's own clear button on search fields is hidden. */
+[data-slot="input-wrap"]:focus-within:has(> input:not(:placeholder-shown)) > [data-slot="input-clear"] {
+  display: flex;
+}
+[data-slot="input-group"]:has([data-slot="input-suffix"]):focus-within:has(input:not(:placeholder-shown)) [data-slot="input-suffix"] {
+  right: 2.25rem;
+}
+[data-slot="input-group"]:has([data-slot="input-suffix"]):focus-within:has(input:not(:placeholder-shown)) [data-slot="input"] {
+  padding-right: 4.5rem;
+}
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  display: none;
+}

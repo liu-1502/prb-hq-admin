@@ -1,0 +1,35 @@
+import {
+  ChevronRightIcon,
+} from "lucide-react";
+import { useNavigate } from "react-router";
+
+/**
+ * Makes a whole table row open a page. Keep a real link to the same page in
+ * one cell: the row click is for the mouse, the link for keyboard and screen
+ * readers, and a click on any link or button inside the row is left to it.
+ * Cmd/Ctrl-click opens a new tab, as on the link.
+ */
+export function useRowLink() {
+  const navigate = useNavigate();
+  return (href: string) => ({
+    className: "group cursor-pointer",
+    onClick: (event: React.MouseEvent<HTMLTableRowElement>) => {
+      if ((event.target as Element).closest("a, button, input, label")) return;
+      if (event.metaKey || event.ctrlKey) window.open(href, "_blank");
+      else navigate(href);
+    },
+  });
+}
+
+/** The chevron at the end of a row that opens a page — the cue before a hover. */
+export function RowChevron() {
+  return (
+    <ChevronRightIcon
+      aria-hidden="true"
+      className="size-4 text-ink-muted group-hover:text-ink-strong"
+    />
+  );
+}
+
+/** Link classes for the cell that names the row: underlined while the row is hovered. */
+export const ROW_LINK = "font-medium text-accent-700 group-hover:underline hover:underline";
