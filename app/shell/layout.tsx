@@ -1,3 +1,4 @@
+import { asset } from "~/lib/asset";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { HeaderSlot } from "~/lib/header-slot";
 import { Link, NavLink, Outlet, redirect, useNavigate } from "react-router";
@@ -345,7 +346,7 @@ function Sidebar() {
               className="group/brand inline-flex size-10 cursor-pointer items-center justify-center rounded-[10px] text-ink-secondary hover:bg-fill-hover focus-visible:focus-ring"
             >
               <img
-                src="/img/brand-logo.png"
+                src={asset("img/brand-logo.png")}
                 alt=""
                 width={32}
                 height={32}
@@ -370,7 +371,7 @@ function Sidebar() {
                 className="flex min-w-0 items-center gap-3 rounded-[10px] py-1 pr-2 pl-1.5 outline-none focus-visible:focus-ring"
               >
                 <img
-                  src="/img/brand-logo.png"
+                  src={asset("img/brand-logo.png")}
                   alt=""
                   width={32}
                   height={32}

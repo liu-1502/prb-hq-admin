@@ -1,3 +1,4 @@
+import { asset } from "~/lib/asset";
 import { cn } from "~/lib/cn";
 
 /*
@@ -7,9 +8,9 @@ import { cn } from "~/lib/cn";
  * them carry the meaning.
  */
 const SRC = {
-  success: "/img/state-success.png",
-  fail: "/img/state-fail.png",
-  warning: "/img/state-warning.png",
+  success: asset("img/state-success.png"),
+  fail: asset("img/state-fail.png"),
+  warning: asset("img/state-warning.png"),
 } as const;
 
 export type StateKind = keyof typeof SRC;

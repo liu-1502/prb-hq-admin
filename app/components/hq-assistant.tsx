@@ -1,3 +1,4 @@
+import { asset } from "~/lib/asset";
 import { useAssistantUsage } from "~/lib/assistant-usage";
 import { ArrowRightIcon } from "lucide-react";
 import { useRef, useState } from "react";
@@ -265,9 +266,9 @@ const BOT_FILL = "bg-[color-mix(in_srgb,var(--accent-500)_10%,var(--surface))]";
 function BotAvatar() {
   return (
     <span aria-hidden="true" className="relative -mt-0.5 size-[38px] flex-none">
-      <img src="/img/assistant.png" alt="" className="size-full" />
+      <img src={asset("img/assistant.png")} alt="" className="size-full" />
       <img
-        src="/img/assistant-star.png"
+        src={asset("img/assistant-star.png")}
         alt=""
         className="absolute inset-0 size-full"
       />

@@ -1,7 +1,9 @@
 # PRB HQ Admin — rebuild
 
-A faithful rebuild of the POS HQ admin console (`pos-admin-dev.velocity-labs.tech`),
-running entirely on fixtures: no API, no sign-in.
+A faithful rebuild of the POS HQ admin console, running entirely on fixtures:
+no API, no sign-in.
+
+Live: https://liu-1502.github.io/prb-hq-admin/
 
 ## Run it
 
@@ -16,12 +18,27 @@ For the production build, `npm run build` then `npm start`, which serves
 `build/client` on the same port. It is a static SPA: every path falls back to
 `index.html`, so deep links work without a server.
 
+## Deploy (GitHub Pages)
+
+The site is the `gh-pages` branch: the static build, served under
+`/prb-hq-admin/`. `main` holds the source only.
+
+```
+npm run build:pages
+```
+
+builds with `BASE_PATH=/prb-hq-admin/` (vite `base` and the router's
+`basename`), copies `index.html` to `404.html` so a deep link such as
+`/prb-hq-admin/closes` loads the app, and adds `.nojekyll`. Publish
+`build/client` to `gh-pages`. Files in `public/` are addressed through
+[`asset()`](app/lib/asset.ts), never from the domain root.
+
 ## What is here
 
 Same stack as the original: React Router v7 in SPA mode, Tailwind v4, Base UI,
 TanStack Query and Table, zustand, sonner. Icons are Lucide, as in the POS
 (the original uses Tabler). Type is
-Inter (the POS face) with IBM Plex Mono kept for figures and codes.
+Inter (the POS face); figures use Inter's tabular digits.
 
 | Area | Screens |
 | --- | --- |

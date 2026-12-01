@@ -15,7 +15,9 @@ export function useRowLink() {
     className: "group cursor-pointer",
     onClick: (event: React.MouseEvent<HTMLTableRowElement>) => {
       if ((event.target as Element).closest("a, button, input, label")) return;
-      if (event.metaKey || event.ctrlKey) window.open(href, "_blank");
+      if (event.metaKey || event.ctrlKey)
+        // A new tab needs the app's base path; navigate() adds it itself.
+        window.open(import.meta.env.BASE_URL.replace(/\/$/, "") + href, "_blank");
       else navigate(href);
     },
   });

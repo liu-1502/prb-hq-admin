@@ -6,7 +6,8 @@
     "dev": "react-router dev",
     "build": "react-router build",
     "start": "vite preview --port 5180",
-    "typecheck": "react-router typegen && tsc"
+    "typecheck": "react-router typegen && tsc",
+    "build:pages": "BASE_PATH=/prb-hq-admin/ react-router build && cp build/client/index.html build/client/404.html && touch build/client/.nojekyll"
   },
   "dependencies": {
     "@base-ui-components/react": "1.0.0-rc.0",

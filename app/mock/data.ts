@@ -2,6 +2,7 @@
  * Fixtures standing in for the HQ API. Values mirror what the dev console
  * shows so every screen reads like the real thing.
  */
+import { asset } from "~/lib/asset";
 import type {
   AssistantActivity,
   AssistantConversation,
@@ -156,7 +157,7 @@ export const modifierGroups: ModifierGroup[] = [
 ];
 
 /** Served from /public so the rebuild needs no network. */
-const NASI_LEMAK_IMAGE = "/dish-placeholder.svg";
+const NASI_LEMAK_IMAGE = asset("dish-placeholder.svg");
 
 export const dishes: Dish[] = [
   {
