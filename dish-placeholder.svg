@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Dish photo placeholder">
+  <rect width="160" height="160" fill="#f4ede2"/>
+  <circle cx="80" cy="84" r="52" fill="#fff" stroke="#e2d6c4" stroke-width="2"/>
+  <circle cx="80" cy="84" r="38" fill="#f7efe1"/>
+  <path d="M52 92c6-14 20-22 28-22s22 8 28 22c-10 8-22 12-28 12s-18-4-28-12z" fill="#e6a23c"/>
+  <circle cx="68" cy="76" r="9" fill="#fff8e7" stroke="#e6c27a" stroke-width="2"/>
+  <circle cx="68" cy="76" r="4" fill="#f0b429"/>
+  <path d="M92 70c6 0 10 4 10 8s-4 8-10 8-10-4-10-8 4-8 10-8z" fill="#c2452d"/>
+  <rect x="34" y="30" width="4" height="36" rx="2" fill="#b9a68c"/>
+  <rect x="122" y="30" width="4" height="36" rx="2" fill="#b9a68c"/>
+</svg>
