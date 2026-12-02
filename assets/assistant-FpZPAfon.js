@@ -1,0 +1,1 @@
+import{w as i,u as r,r as e,j as n,N as c}from"./jsx-runtime-B609uPQU.js";import{u as p}from"./assistant-panel-DBN0UwHd.js";import"./react-DPgVhNGK.js";const h=i(function(){const[a]=r(),s=p(o=>o.show),t=a.get("tab")==="activity";return e.useEffect(()=>{t||s()},[s,t]),n.jsx(c,{replace:!0,to:t?"/assistant/activity":"/"})});export{h as default};

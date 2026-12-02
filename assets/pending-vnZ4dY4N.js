@@ -1,0 +1,1 @@
+import{r as n}from"./jsx-runtime-B609uPQU.js";const s=450;function c(){const[e,r]=n.useState(!1),t=n.useRef(!1),u=n.useCallback(o=>{t.current||(t.current=!0,r(!0),window.setTimeout(()=>{t.current=!1,r(!1),o()},s))},[]);return[e,u]}function i(){return new Promise(e=>window.setTimeout(e,s))}export{i as m,c as u};

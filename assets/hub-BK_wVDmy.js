@@ -1,0 +1,1 @@
+import{i as n}from"./format-B1uTP89k.js";function t(e){return e===null?!1:Date.now()-Date.parse(e)<3e4}function o(e){return e.hubEnrolledAt===null?{tone:"muted",label:"Not enrolled"}:t(e.hubLastReportAt)?{tone:"success",label:"Connected"}:{tone:"error",label:e.hubLastReportAt===null?"Disconnected":`Disconnected since ${n(e.hubLastReportAt)}`}}export{o as h};

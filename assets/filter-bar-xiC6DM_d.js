@@ -1,0 +1,6 @@
+import{r as o,j as e}from"./jsx-runtime-B609uPQU.js";import{c,a as i}from"./useRenderElement-CvB21wcK.js";import{a as m,c as l,I as x}from"./input-DfSpWXGG.js";/**
+ * @license lucide-react v1.73.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const n={name:"search",size:24,node:[["path",{d:"m21 21-4.34-4.34",key:"14j7rj"}],["circle",{cx:"11",cy:"11",r:"8",key:"4ej97u"}]]};n.node;const f=c(n);function d({children:r}){const s=o.Children.toArray(r);return e.jsx("div",{className:"-mx-1 mb-3 -mt-1 flex flex-wrap items-center gap-3 overflow-hidden px-1 py-1",children:s.map((a,t)=>e.jsx("div",{className:i("relative flex items-center has-[>.ml-auto]:ml-auto",t>0&&"before:absolute before:top-1/2 before:-left-[6.5px] before:h-6 before:w-px before:-translate-y-1/2 before:bg-line-hair has-[>.ml-auto]:before:hidden max-sm:before:hidden"),children:a},t))})}function b({children:r}){return e.jsx("div",{className:"flex flex-wrap items-center gap-3",children:r})}function j({value:r,onChange:s,placeholder:a}){return e.jsxs(m,{className:"max-w-full text-sm",style:{width:`max(16rem, calc(${a.length}ch + 4.5rem + 2px))`},children:[e.jsx(l,{children:e.jsx(f,{})}),e.jsx(x,{type:"search",value:r,onChange:t=>s(t.target.value),placeholder:a,"aria-label":a})]})}export{d as F,j as S,b as a};
