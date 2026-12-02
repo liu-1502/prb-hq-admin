@@ -1,8 +1,17 @@
+import { AiSparkle } from "~/components/ai-sparkle";
 import { asset } from "~/lib/asset";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { HeaderSlot } from "~/lib/header-slot";
-import { Link, NavLink, Outlet, redirect, useNavigate } from "react-router";
 import {
+  Link,
+  NavLink,
+  Outlet,
+  redirect,
+  useNavigate,
+  useSearchParams,
+} from "react-router";
+import {
+  CheckIcon,
   ChevronRightIcon,
   KeyRoundIcon,
   LogOutIcon,
@@ -11,6 +20,8 @@ import {
   PanelLeftOpenIcon,
   XIcon,
 } from "lucide-react";
+import { buttonClasses } from "~/components/ui/button";
+import { Tooltip } from "~/components/ui/tooltip";
 
 import { cn } from "~/lib/cn";
 import { useShellNav } from "~/lib/shell-store";
@@ -19,9 +30,17 @@ import { needsReview } from "~/lib/closes";
 import { useMe, useRegisterCloses } from "~/mock/queries";
 import { ASSISTANT_NAV, NAV, type NavItem } from "./nav";
 import { useAssistantUsage } from "~/lib/assistant-usage";
+import { useAssistantPanel } from "~/lib/assistant-panel";
+import { AssistantPanelBody } from "~/components/assistant-panel";
 import { formatPercent } from "~/lib/format";
 import { Avatar, AvatarFallback, initials } from "~/components/avatar";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "~/components/ui/menu";
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from "~/components/ui/menu";
 import { ChangePasswordDialog } from "./change-password";
 
 /** The account, at the foot of the sidebar; its menu opens to the right. */
@@ -31,6 +50,11 @@ function AccountMenu({ collapsed }: { collapsed: boolean }) {
   const signOut = useAuth((s) => s.signOut);
   const [changing, setChanging] = useState(false);
   const name = me.data?.fullName ?? "";
+  const spend = useAssistantUsage((u) => u.spend);
+  const cap = useAssistantUsage((u) => u.cap);
+  const demoUsage = useAssistantUsage((u) => u.demo);
+  const used = cap > 0 ? spend / cap : 0;
+  const level = used >= 1 ? "cap" : used >= 0.8 ? "warn" : "ok";
 
   return (
     <>
@@ -39,8 +63,9 @@ function AccountMenu({ collapsed }: { collapsed: boolean }) {
           aria-label="Account"
           title={collapsed ? name : undefined}
           className={cn(
-            // The ringed pill the account had in the top bar: 44 tall, 1px.
-            "group flex h-11 w-full cursor-pointer items-center gap-2 rounded-full bg-surface pr-3 pl-[5px] text-left whitespace-nowrap ring-1 ring-line-control ring-inset transition-[background-color] duration-[120ms] ease-in hover:bg-accent-tint-96 focus-visible:focus-ring data-popup-open:bg-accent-tint-96",
+            // 44 tall, no ring of its own: the rule over the sidebar's foot
+            // sets it apart. Rounded as the nav rows are, on hover.
+            "group flex h-11 w-full cursor-pointer items-center gap-2 rounded-[10px] bg-surface pr-3 pl-[5px] text-left whitespace-nowrap transition-[background-color] duration-[120ms] ease-in hover:bg-accent-tint-96 focus-visible:focus-ring data-popup-open:bg-accent-tint-96",
             collapsed && "mx-auto w-11 justify-center px-0",
           )}
         >
@@ -83,6 +108,25 @@ function AccountMenu({ collapsed }: { collapsed: boolean }) {
             <LogOutIcon />
             Sign out
           </MenuItem>
+          {/* DEMO ONLY, not for the build: puts this month's assistant spend
+              at a level so the panel's warning band and its locked state can
+              be shown. Same as `?usage=` on the URL. */}
+          <MenuSeparator />
+          <div className="px-2 pt-1 pb-1 text-xs leading-4 font-medium text-ink-muted">
+            Demo · Assistant spend
+          </div>
+          {(
+            [
+              ["ok", "Normal"],
+              ["warn", "Near the cap · 84%"],
+              ["cap", "Cap reached · 100%"],
+            ] as const
+          ).map(([value, label]) => (
+            <MenuItem key={value} onClick={() => demoUsage(value)}>
+              <CheckIcon className={level === value ? undefined : "invisible"} />
+              {label}
+            </MenuItem>
+          ))}
         </MenuContent>
       </Menu>
       {changing && <ChangePasswordDialog onClose={() => setChanging(false)} />}
@@ -90,67 +134,71 @@ function AccountMenu({ collapsed }: { collapsed: boolean }) {
   );
 }
 
-/** From this share of HQ's monthly cap the sidebar says how much is used. */
+/** From this share of HQ's monthly cap the launcher shows a warning dot. */
 const CAP_WARN_AT = 0.8;
 
+const isMac = () =>
+  typeof navigator !== "undefined" &&
+  /Mac|iPhone|iPad/.test(navigator.platform);
+
 /**
- * The assistant's own row above the account: its avatar from the till's
- * assistant sets it apart from the list pages. It says how much of HQ's
- * monthly cap is spent (PRD T-088) only once that is close; until then it is
- * one line. Collapsed, the avatar alone.
+ * "Ask assistant", at the foot of the sidebar over the account: always in
+ * view, in the same place on every page. A pill ringed in the AI gradient
+ * (brand green to the gold of the assistant's star) with a sparkle in the
+ * same gradient, set apart from the plain nav rows. It opens the Assistant panel over the page
+ * you are on (⌘J / Ctrl+J too). From 80% of HQ's monthly cap (T-088) a
+ * warning dot sits on the sparkle. Collapsed, a circle with the sparkle.
  */
-function AssistantEntry({
+function AssistantLauncher({
   collapsed,
   showUsage,
-  onNavigate,
+  onOpen,
 }: {
   collapsed: boolean;
   showUsage: boolean;
-  onNavigate: () => void;
+  onOpen: () => void;
 }) {
+  const open = useAssistantPanel((s) => s.open);
   const spend = useAssistantUsage((u) => u.spend);
   const cap = useAssistantUsage((u) => u.cap);
   const used = cap > 0 ? Math.min(1, spend / cap) : 0;
-  const percent = formatPercent(used, { maximumFractionDigits: 0 });
-  // The cap only matters when it is close: say nothing until then.
   const nearCap = showUsage && used >= CAP_WARN_AT;
+  const shortcut = isMac() ? "⌘J" : "Ctrl+J";
   const said = nearCap
-    ? `${ASSISTANT_NAV.label}, ${percent} of the monthly cap used`
-    : ASSISTANT_NAV.label;
+    ? `Ask assistant, ${formatPercent(used, { maximumFractionDigits: 0 })} of the monthly cap used`
+    : "Ask assistant";
 
   return (
-    <NavLink
-      to={ASSISTANT_NAV.to}
-      end
-      onClick={onNavigate}
+    <button
+      type="button"
+      onClick={onOpen}
       aria-label={said}
-      title={collapsed ? said : undefined}
+      aria-expanded={open}
+      aria-controls="assistant-panel"
+      aria-keyshortcuts="Meta+J Control+J"
+      title={collapsed ? `${said} (${shortcut})` : undefined}
       className={cn(
-        // The till's assistant button as a row: a pill in the assistant's own
-        // tint inside the till's gradient ring, still until hovered; selected
-        // like a menu item on its own page (app.css .ai-entry). No chevron:
-        // it opens a page, as the menu items do.
-        "ai-entry group flex h-11 w-full items-center gap-2 rounded-full pr-3 pl-1 transition-[background] duration-[120ms] ease-in focus-visible:focus-ring",
-        collapsed && "mx-auto w-11 justify-center px-0",
+        "ai-launch group flex h-10 w-full cursor-pointer items-center gap-2 rounded-full pr-2 pl-3 text-left transition-control focus-visible:focus-ring",
+        collapsed && "mx-auto w-10 justify-center px-0",
       )}
     >
-      <span aria-hidden="true" className="aiimg size-[34px]">
-        <i className="ai-lid" />
-        <i className="ai-s" />
+      <span aria-hidden="true" className="relative flex-none">
+        <AiSparkle />
+        {nearCap && (
+          <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-warning ring-2 ring-surface" />
+        )}
       </span>
       {!collapsed && (
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm leading-4 font-semibold text-ink-strong group-aria-[current=page]:text-accent-700">
-            {ASSISTANT_NAV.label}
+        <>
+          <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">
+            Ask assistant
           </span>
-          {nearCap && (
-            <span className="truncate text-xs leading-4 text-warning-text tabular-nums">
-              {percent} of monthly cap
-            </span>
-          )}
-        </span>
+          <kbd className="flex-none rounded-md border border-line-control bg-surface px-1.5 font-sans text-xs leading-5 text-ink-muted">
+            {shortcut}
+          </kbd>
+        </>
       )}
-    </NavLink>
+    </button>
   );
 }
 
@@ -284,6 +332,7 @@ function Sidebar() {
 
   const me = useMe();
   const permissions = me.data?.permissions ?? [];
+  const showAssistant = useAssistantPanel((s) => s.show);
   const sections = (me.isPending ? [] : NAV)
     .map((section) => ({
       ...section,
@@ -420,14 +469,22 @@ function Sidebar() {
             </div>
           ))}
         </nav>
-        <div className="flex shrink-0 flex-col gap-2 p-3">
-          {!me.isPending && permissions.includes(ASSISTANT_NAV.permission) && (
-            <AssistantEntry
+        {/* "Ask assistant" sits at the foot of the menu, just over the rule
+            that sets the account apart: in the same place on every page,
+            as a chat launcher is, and out of the way of the page list. */}
+        {!me.isPending && permissions.includes(ASSISTANT_NAV.permission) && (
+          <div className="shrink-0 px-3 pb-3">
+            <AssistantLauncher
               collapsed={collapsed}
               showUsage={permissions.includes("edit_menu")}
-              onNavigate={() => setDrawerOpen(false)}
+              onOpen={() => {
+                setDrawerOpen(false);
+                showAssistant();
+              }}
             />
-          )}
+          </div>
+        )}
+        <div className="flex shrink-0 flex-col gap-2 border-t border-line-hair p-3">
           <AccountMenu collapsed={collapsed} />
         </div>
       </aside>
@@ -440,14 +497,124 @@ export function clientLoader() {
   return null;
 }
 
+/**
+ * The Assistant is a chat card floating over the right of the page rather
+ * than narrowing it: docked, a 360px panel pushed Register closes and Stock
+ * into cards even at 1440px. Its proposal card already shows the current and
+ * new value (T-073), so the table need not stay in view. Not modal: the page
+ * behind still scrolls and clicks, and only ×, Esc or ⌘J close it, so a
+ * half-typed command survives a click on the page. Full screen on a phone.
+ *
+ * Sized as a chat widget is, not the screen: it sits bottom right, 640px
+ * tall at most, and stops 12px under the top bar so the page title stays in
+ * view. Its top fades from the brand tint into white, behind a header with
+ * this month's spend against the cap under the name, an Activity button to
+ * the log (its own page, /assistant/activity) and Close. The chat is kept for the session
+ * (lib/assistant-chat.ts), so closing the card does not drop it.
+ */
+const PANEL_ICON_BUTTON =
+  "inline-flex size-9 cursor-pointer items-center justify-center rounded-[10px] text-ink-secondary transition-control hover:bg-fill-hover hover:text-ink focus-visible:focus-ring";
+/** Stroked, as the row actions in a table are (plain, compact, 32px). */
+const PANEL_TEXT_BUTTON = buttonClasses(
+  "plain",
+  "compact",
+  "px-2.5 hover:bg-accent-tint-97 active:bg-accent-tint-95",
+);
+
+function AssistantPanel() {
+  const open = useAssistantPanel((s) => s.open);
+  const close = useAssistantPanel((s) => s.close);
+  const me = useMe();
+  // Spend against the cap (T-088) for those who command it; the scope for
+  // anyone else.
+  const canCommand = me.data?.permissions.includes("edit_menu") ?? false;
+  const canSeeLog = me.data?.permissions.includes("view_audit") ?? false;
+  if (!open) return null;
+  return (
+    <aside
+      id="assistant-panel"
+      aria-label="Assistant"
+      className="fixed right-3 bottom-3 z-40 flex h-[min(640px,calc(100svh_-_var(--topbar-h,61px)_-_24px))] w-[380px] flex-col overflow-hidden rounded-2xl border border-line-hair bg-[linear-gradient(to_bottom,var(--accent-tint-95),var(--surface)_280px)] shadow-modal max-md:inset-0 max-md:z-50 max-md:h-auto max-md:w-full max-md:rounded-none max-md:border-0 max-md:shadow-none"
+      onKeyDown={(event) => event.key === "Escape" && close()}
+    >
+      <div className="flex shrink-0 items-center gap-2 px-4 pt-4 pb-3">
+        {/* The same sparkle as "Ask assistant" in the sidebar, at the same
+            size: the panel reads as what that button opened. The robot
+            greets you below. */}
+        <AiSparkle />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h2 className="text-base leading-6 font-semibold text-ink-heading">
+            Assistant
+          </h2>
+          {/* The meter below speaks for those who command it; the rest get
+              a line on what the assistant is for. */}
+          {!canCommand && (
+            <p className="truncate text-sm leading-5 text-ink-secondary">
+              Changes prices and recipes
+            </p>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          {canSeeLog && (
+            // The log of what was typed here and at the outlets is a page.
+            // Named, not an icon: a clock says "history" to few, and this is
+            // the one way to the log. Text alone, so the spend under the name
+            // keeps its full width.
+            <Link
+              to="/assistant/activity?outlet=hq"
+              onClick={close}
+              className={PANEL_TEXT_BUTTON}
+            >
+              Activity
+            </Link>
+          )}
+          <Tooltip content="Close" side="bottom">
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Close the assistant"
+              className={PANEL_ICON_BUTTON}
+            >
+              <XIcon size={20} aria-hidden="true" />
+            </button>
+          </Tooltip>
+        </div>
+      </div>
+      <AssistantPanelBody />
+    </aside>
+  );
+}
+
 export default function ShellLayout() {
+  const toggleAssistant = useAssistantPanel((s) => s.toggle);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "j") {
+        event.preventDefault();
+        toggleAssistant();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggleAssistant]);
+  // DEMO ONLY, not for the build: `?usage=warn` (84% of the cap), `cap`
+  // (100%) or `ok` on any page sets this month's assistant spend, to show the
+  // panel's warning band and its locked state. Nothing reports spend yet.
+  const usageDemo = useSearchParams()[0].get("usage");
+  const demoUsage = useAssistantUsage((u) => u.demo);
+  useEffect(() => {
+    if (usageDemo === "warn" || usageDemo === "cap" || usageDemo === "ok")
+      demoUsage(usageDemo);
+  }, [usageDemo, demoUsage]);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [bar, setBar] = useState<HTMLElement | null>(null);
   const [barHeight, setBarHeight] = useState(60);
   useEffect(() => {
     if (bar === null) return;
     const observer = new ResizeObserver(() => setBarHeight(bar.offsetHeight));
-    observer.observe(bar);
+    // The border box: the bar's rule is part of the height the rows match.
+    observer.observe(bar, { box: "border-box" });
+    setBarHeight(bar.offsetHeight);
     return () => observer.disconnect();
   }, [bar]);
   return (
@@ -464,6 +631,7 @@ export default function ShellLayout() {
           </HeaderSlot.Provider>
         </main>
       </div>
+      <AssistantPanel />
     </div>
   );
 }

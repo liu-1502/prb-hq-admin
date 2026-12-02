@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Toaster as SonnerToaster, toast as sonner } from "sonner";
 import { cn } from "~/lib/cn";
+import { useAssistantPanel } from "~/lib/assistant-panel";
 
 type ToastType = "success" | "error" | "warning" | "info";
 
@@ -136,10 +137,14 @@ export function Toaster({
   style,
   ...props
 }: React.ComponentProps<typeof SonnerToaster>) {
+  // The Assistant floats over the right edge (12px in, 380px wide); toasts
+  // sit beside it rather than over its message box. Phones keep Sonner's own
+  // mobile offset.
+  const assistantOpen = useAssistantPanel((s) => s.open);
   return (
     <SonnerToaster
       position="bottom-right"
-      offset={24}
+      offset={{ bottom: 24, right: assistantOpen ? 12 + 380 + 16 : 24 }}
       gap={8}
       duration={4000}
       expand

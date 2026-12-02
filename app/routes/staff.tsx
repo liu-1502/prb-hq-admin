@@ -1,3 +1,4 @@
+import { DatePicker } from "~/components/ui/date-picker";
 import { useDeferredValue, useState } from "react";
 import {
   CheckIcon,
@@ -485,14 +486,13 @@ function DetailsDialog({
                 error={errorFor(errors.expiresAt)}
               >
                 {({ id, describedBy, invalid }) => (
-                  <Input
+                  <DatePicker
                     id={id}
-                    type="date"
                     className="w-48"
                     value={draft.expiresAt}
                     aria-invalid={invalid || undefined}
                     aria-describedby={describedBy}
-                    onChange={(e) => update({ expiresAt: e.target.value })}
+                    onChange={(next) => update({ expiresAt: next })}
                   />
                 )}
               </Field>

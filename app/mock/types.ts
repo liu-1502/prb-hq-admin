@@ -224,6 +224,10 @@ export type TenderMethod = {
   countedAtClose: boolean;
   opensDrawer: boolean;
   rounds: boolean;
+  /** PRD NR-51: on the payment screen itself, or under More. */
+  placement: "front" | "more";
+  /** PRD NR-51, T-051: the cashier must type the terminal's reference. */
+  referenceRequired: boolean;
   sort: number;
   archived: boolean;
 };
@@ -282,7 +286,8 @@ export type AssistantActivity = {
   messageId: string;
   conversationId: string;
   at: string;
-  outletId: string;
+  /** Null for an instruction typed in the HQ console. */
+  outletId: string | null;
   userId: string;
   userName: string;
   instruction: string;

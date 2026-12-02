@@ -8,6 +8,7 @@ import {
   PauseIcon,
   PencilIcon,
   PlayIcon,
+  Undo2Icon,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "~/components/ui/button";
@@ -38,7 +39,8 @@ export type RowActionKind =
   | "conversation"
   | "pause"
   | "resume"
-  | "recipes";
+  | "recipes"
+  | "undo";
 
 const ICON: Record<RowActionKind, LucideIcon | null> = {
   review: null,
@@ -51,6 +53,7 @@ const ICON: Record<RowActionKind, LucideIcon | null> = {
   pause: PauseIcon,
   resume: PlayIcon,
   recipes: ChefHatIcon,
+  undo: Undo2Icon,
 };
 
 const LABEL: Record<RowActionKind, string> = {
@@ -64,6 +67,7 @@ const LABEL: Record<RowActionKind, string> = {
   pause: "Pause",
   resume: "Resume",
   recipes: "Recipes",
+  undo: "Undo",
 };
 
 /** Shown as an icon alone in a table: the icon says it, the tooltip names it. */

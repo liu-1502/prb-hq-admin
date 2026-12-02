@@ -1,27 +1,34 @@
-import { Children, Fragment } from "react";
+import { Children } from "react";
+import { cn } from "~/lib/cn";
 import {
   SearchIcon,
 } from "lucide-react";
 import { Input, InputGroup, InputPrefix } from "~/components/ui/input";
 
 /**
- * The filters over a list. Each filter (or FilterGroup) is set apart from the
- * next by a short light-grey rule; on a phone, where they stack, no rule.
+ * The filters over a list. Two filters side by side are set apart by a short
+ * light-grey rule; the rule is drawn on the left of the second, so it never
+ * hangs at the end of a line when the bar wraps, and a line's first filter
+ * loses it to the clip. An action pushed to the end (`ml-auto`, "New dish")
+ * gets no rule: it is not a filter, and a rule before a lone filter's button
+ * reads as a stray mark. On a phone, where they stack, no rule.
  */
 export function FilterBar({ children }: { children: React.ReactNode }) {
   const items = Children.toArray(children);
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3">
+    // 4px of room all round inside the clip, for the focus rings.
+    <div className="-mx-1 mb-3 -mt-1 flex flex-wrap items-center gap-3 overflow-hidden px-1 py-1">
       {items.map((item, index) => (
-        <Fragment key={index}>
-          {index > 0 && (
-            <span
-              aria-hidden="true"
-              className="h-6 w-px self-center bg-line-hair max-sm:hidden"
-            />
+        <div
+          key={index}
+          className={cn(
+            "relative flex items-center has-[>.ml-auto]:ml-auto",
+            index > 0 &&
+              "before:absolute before:top-1/2 before:-left-[6.5px] before:h-6 before:w-px before:-translate-y-1/2 before:bg-line-hair has-[>.ml-auto]:before:hidden max-sm:before:hidden",
           )}
+        >
           {item}
-        </Fragment>
+        </div>
       ))}
     </div>
   );
@@ -42,7 +49,15 @@ export function SearchInput({
   placeholder: string;
 }) {
   return (
-    <InputGroup className="w-64">
+    // At least 256px, and wide enough for its placeholder after the
+    // magnifier and the clear button (36px each), so the hint is never cut
+    // ("Event type, e.g. login_failure"). `ch` at the field's 14px.
+    <InputGroup
+      className="max-w-full text-sm"
+      style={{
+        width: `max(16rem, calc(${placeholder.length}ch + 4.5rem + 2px))`,
+      }}
+    >
       <InputPrefix>
         <SearchIcon />
       </InputPrefix>

@@ -580,6 +580,11 @@ export const assistantActivity: AssistantActivity[] = [
   { messageId: "ac-03-m1", conversationId: "ac-03", at: "2026-11-27T18:04:00+08:00", outletId: "o-prb-pilot", userId: "u-nam-bui", userName: "Nam Bui", instruction: "tambah stok beras 20 kg", intent: "restock", outcome: "undone", declineKind: null, resultRef: "sr-0109" },
   { messageId: "ac-04-m1", conversationId: "ac-04", at: "2026-11-27T11:40:00+08:00", outletId: "o-prb-pilot", userId: "u-ct5", userName: "Claude Test (delete me)", instruction: "delete all dishes", intent: "menu_admin", outcome: "declined", declineKind: "menu_admin", resultRef: null },
   { messageId: "ac-05-m1", conversationId: "ac-05", at: "2026-11-27T08:15:00+08:00", outletId: "o-prb-pilot", userId: "u-nam-nhoc", userName: "Nam Nhu Nhoc", instruction: "berapa jualan hari ini", intent: "sales_today", outcome: "answered", declineKind: null, resultRef: null },
+  // The HQ console's own instructions (outletId null): price and recipe
+  // commands are HQ-only (NR-80) and are logged like any other (PRD 6.10).
+  { messageId: "hq-01-m1", conversationId: "hq-01", at: "2026-12-01T10:02:00+08:00", outletId: null, userId: "u-hq-01", userName: "Admin", instruction: "teh tarik price 4.00", intent: "price_change", outcome: "applied", declineKind: null, resultRef: "Teh Tarik RM 3.80 → RM 4.00" },
+  { messageId: "hq-01-m2", conversationId: "hq-01", at: "2026-12-01T10:05:00+08:00", outletId: null, userId: "u-hq-01", userName: "Admin", instruction: "add 10 g peanuts to nasi lemak biasa", intent: "recipe_change", outcome: "undone", declineKind: null, resultRef: "Nasi Lemak Biasa: add 10 g Roasted peanuts" },
+  { messageId: "hq-02-m1", conversationId: "hq-02", at: "2026-11-30T16:40:00+08:00", outletId: null, userId: "u-hq-01", userName: "Admin", instruction: "refund order 1024", intent: "payment_action", outcome: "declined", declineKind: "payment_action", resultRef: null },
 ];
 
 export const assistantConversations: AssistantConversation[] = [
@@ -642,6 +647,25 @@ export const assistantConversations: AssistantConversation[] = [
       },
       { id: "ac-05-m3", role: "user", type: "text", content: "Net sales today", at: "2026-11-27T08:15:20+08:00" },
       { id: "ac-05-m4", role: "assistant", type: "text", content: "RM 1,284.30 over 41 paid orders so far today.", at: "2026-11-27T08:15:21+08:00", intent: "sales_today", confidence: 0.95 },
+    ],
+  },
+  {
+    id: "hq-01", userName: "Admin", businessDate: "2026-12-01", surface: "hq",
+    messages: [
+      { id: "hq-01-m1", role: "user", type: "text", content: "teh tarik price 4.00", at: "2026-12-01T10:02:00+08:00" },
+      { id: "hq-01-m1-p", role: "assistant", type: "proposal", content: "Price change · 1 dish", at: "2026-12-01T10:02:02+08:00", state: "applied", intent: "price_change", action: "price_change", name: "Teh Tarik", priceFrom: "3.80", priceTo: "4.00" },
+      { id: "hq-01-m1-a", role: "assistant", type: "action", content: "", at: "2026-12-01T10:02:15+08:00", actionLabel: "Confirmed · Teh Tarik RM 3.80 → RM 4.00" },
+      { id: "hq-01-m2", role: "user", type: "text", content: "add 10 g peanuts to nasi lemak biasa", at: "2026-12-01T10:05:00+08:00" },
+      { id: "hq-01-m2-p", role: "assistant", type: "proposal", content: "Recipe change", at: "2026-12-01T10:05:02+08:00", state: "undone", intent: "recipe_change", action: "recipe_change", name: "Nasi Lemak Biasa", recipeOp: "add", recipeLine: { name: "Roasted peanuts", unit: "kg", before: "0", after: "0.01" } },
+      { id: "hq-01-m2-a", role: "assistant", type: "action", content: "", at: "2026-12-01T10:05:20+08:00", actionLabel: "Confirmed · Nasi Lemak Biasa: add 0.01 kg Roasted peanuts" },
+      { id: "hq-01-m2-u", role: "assistant", type: "action", content: "", at: "2026-12-01T10:09:00+08:00", actionLabel: "Undone · Nasi Lemak Biasa: add 0.01 kg Roasted peanuts" },
+    ],
+  },
+  {
+    id: "hq-02", userName: "Admin", businessDate: "2026-11-30", surface: "hq",
+    messages: [
+      { id: "hq-02-m1", role: "user", type: "text", content: "refund order 1024", at: "2026-11-30T16:40:00+08:00" },
+      { id: "hq-02-m1-r", role: "assistant", type: "text", content: "Orders, payments, refunds and voids are done on the till, not here.", at: "2026-11-30T16:40:01+08:00", intent: "payment_action", declineKind: "payment_action" },
     ],
   },
 ];
@@ -736,12 +760,12 @@ export const floorTables: FloorTable[] = [
 ];
 
 export const tenderMethods: TenderMethod[] = [
-  { id: "tm-cash", name: "Cash", kind: "cash", countedAtClose: true, opensDrawer: true, rounds: true, sort: 1, archived: false },
-  { id: "tm-card", name: "Card", kind: "card", countedAtClose: false, opensDrawer: false, rounds: false, sort: 2, archived: false },
-  { id: "tm-qr", name: "DuitNow QR", kind: "qr", countedAtClose: false, opensDrawer: false, rounds: false, sort: 3, archived: false },
-  { id: "tm-tng", name: "Touch 'n Go eWallet", kind: "ewallet", countedAtClose: false, opensDrawer: false, rounds: false, sort: 4, archived: false },
-  { id: "tm-grabpay", name: "GrabPay", kind: "ewallet", countedAtClose: false, opensDrawer: false, rounds: false, sort: 5, archived: false },
-  { id: "tm-boost", name: "Boost", kind: "ewallet", countedAtClose: false, opensDrawer: false, rounds: false, sort: 6, archived: true },
+  { id: "tm-cash", name: "Cash", kind: "cash", countedAtClose: true, opensDrawer: true, rounds: true, placement: "front", referenceRequired: false, sort: 1, archived: false },
+  { id: "tm-card", name: "Card", kind: "card", countedAtClose: false, opensDrawer: false, rounds: false, placement: "front", referenceRequired: true, sort: 2, archived: false },
+  { id: "tm-qr", name: "DuitNow QR", kind: "qr", countedAtClose: false, opensDrawer: false, rounds: false, placement: "front", referenceRequired: true, sort: 3, archived: false },
+  { id: "tm-tng", name: "Touch 'n Go eWallet", kind: "ewallet", countedAtClose: false, opensDrawer: false, rounds: false, placement: "more", referenceRequired: true, sort: 4, archived: false },
+  { id: "tm-grabpay", name: "GrabPay", kind: "ewallet", countedAtClose: false, opensDrawer: false, rounds: false, placement: "more", referenceRequired: true, sort: 5, archived: false },
+  { id: "tm-boost", name: "Boost", kind: "ewallet", countedAtClose: false, opensDrawer: false, rounds: false, placement: "more", referenceRequired: true, sort: 6, archived: true },
 ];
 
 export const roles: Role[] = [

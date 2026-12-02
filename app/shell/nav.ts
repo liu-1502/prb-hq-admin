@@ -1,5 +1,6 @@
 import {
   BanknoteIcon,
+  BotMessageSquareIcon,
   BoxesIcon,
   CirclePercentIcon,
   CreditCardIcon,
@@ -50,6 +51,10 @@ export const NAV: NavSection[] = [
     items: [
       { to: "/closes", label: "Register closes", icon: BanknoteIcon, end: false, permission: "review_register_closes", live: true },
       { to: "/stock", label: "Stock", icon: BoxesIcon, end: false, permission: null, live: true },
+      // What was typed to the assistant, at HQ and at the outlets, and what
+      // came of it; HQ undoes its own changes here. Also opened from the
+      // Activity button on the Assistant panel.
+      { to: "/assistant/activity", label: "Assistant activity", icon: BotMessageSquareIcon, end: false, permission: "view_audit", live: true },
       { to: "/stock/requests", label: "Requests", icon: ListChecksIcon, end: false, permission: null, live: false },
       { to: "/sales", label: "Daily sales", icon: ReceiptIcon, end: true, permission: null, live: false },
       { to: "/sales/voids", label: "Refunds & voids", icon: Undo2Icon, end: false, permission: null, live: false },
@@ -62,7 +67,9 @@ export const NAV: NavSection[] = [
       { to: "/menu", label: "Menu", icon: UtensilsIcon, end: false, permission: "edit_menu", live: true },
       { to: "/ingredients", label: "Stock items", icon: SaladIcon, end: false, permission: null, live: true },
       { to: "/discounts", label: "Discounts", icon: CirclePercentIcon, end: false, permission: "manage_suppliers_promotions", live: true },
-      { to: "/assistant/synonyms", label: "Synonyms", icon: LanguagesIcon, end: false, permission: "edit_menu", live: true },
+      // Phase 2 (PRD T-085, T-086: the dictionary is tuned from pilot
+      // transcripts), so hidden for the pilot like the other phase 2 screens.
+      { to: "/assistant/synonyms", label: "Synonyms", icon: LanguagesIcon, end: false, permission: "edit_menu", live: false },
       { to: "/promotions", label: "Promotions", icon: TagIcon, end: false, permission: null, live: false },
       { to: "/suppliers", label: "Suppliers", icon: TruckIcon, end: false, permission: null, live: false },
     ],

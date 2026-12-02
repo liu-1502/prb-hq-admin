@@ -42,11 +42,18 @@ export function Input({
   readOnly,
   placeholder,
   ref,
+  clearable: allowClear = true,
   ...props
-}: React.ComponentProps<typeof BaseInput>) {
+}: React.ComponentProps<typeof BaseInput> & {
+  /** False when the field has its own control at the end (show password). */
+  clearable?: boolean;
+}) {
   const inner = useRef<HTMLInputElement | null>(null);
   const clearable =
-    disabled !== true && readOnly !== true && !NO_CLEAR.has(type ?? "text");
+    allowClear &&
+    disabled !== true &&
+    readOnly !== true &&
+    !NO_CLEAR.has(type ?? "text");
 
   if (!clearable)
     return (
@@ -113,7 +120,9 @@ export function InputGroup({ className, ...props }: React.ComponentProps<"div">)
     <div
       data-slot="input-group"
       className={cn(
-        "relative flex w-full items-center has-[[data-slot=input-prefix]]:[&_[data-slot=input]]:pl-9 has-[[data-slot=input-suffix]]:[&_[data-slot=input]]:pr-11",
+        // An icon prefix needs 36px; a word ("RM") needs 44px, or the
+        // placeholder runs into it ("RMe.g. 12.90").
+        "relative flex w-full items-center has-[[data-slot=input-prefix]]:[&_[data-slot=input]]:pl-9 has-[[data-slot=input-prefix][data-text]]:[&_[data-slot=input]]:pl-11 has-[[data-slot=input-suffix]]:[&_[data-slot=input]]:pr-11",
         className,
       )}
       {...props}
@@ -123,17 +132,21 @@ export function InputGroup({ className, ...props }: React.ComponentProps<"div">)
 
 export function InputPrefix({
   className,
+  children,
   ...props
 }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="input-prefix"
+      data-text={typeof children === "string" || undefined}
       className={cn(
-        "pointer-events-none absolute left-3 flex items-center text-ink-muted [&_svg]:size-4",
+        "pointer-events-none absolute left-3 z-10 flex items-center font-sans text-sm text-ink-muted [&_svg]:size-4",
         className,
       )}
       {...props}
-    />
+    >
+      {children}
+    </span>
   );
 }
 
@@ -145,7 +158,7 @@ export function InputSuffix({
     <span
       data-slot="input-suffix"
       className={cn(
-        "pointer-events-none absolute right-3 font-sans text-sm text-ink-muted",
+        "pointer-events-none absolute right-3 z-10 font-sans text-sm text-ink-muted",
         className,
       )}
       {...props}

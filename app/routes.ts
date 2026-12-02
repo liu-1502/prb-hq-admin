@@ -36,6 +36,7 @@ export default [
     route("tenders", "routes/tenders.tsx"),
 
     route("assistant", "routes/assistant.tsx"),
+    route("assistant/activity", "routes/assistant-activity.tsx"),
     route("assistant/synonyms", "routes/synonyms.tsx"),
 
     route("staff", "routes/staff.tsx"),

@@ -3,7 +3,9 @@ import type { Route } from "./+types/outlets";
 import { columnHelper, DataTable } from "~/components/data-table";
 import { ROW_LINK, RowChevron } from "~/components/row-link";
 import { EmptyState, ErrorState, LoadingRows, PageHeader } from "~/components/states";
+import { StatusDot } from "~/components/setup";
 import { StatusBadge } from "~/components/ui/badge";
+import { hubStatus } from "~/lib/hub";
 import { formatPercent, parseDecimalOrZero } from "~/lib/format";
 import { useOutlets } from "~/mock/queries";
 import type { Outlet } from "~/mock/types";
@@ -35,6 +37,15 @@ const columns = helper.columns([
       ) : (
         <StatusBadge tone="success">Active</StatusBadge>
       ),
+  }),
+  // PRD NR-03: HQ sees at a glance which outlet's hub has gone quiet.
+  helper.accessor((row) => hubStatus(row).label, {
+    id: "hub",
+    header: "Hub",
+    cell: (cell) => {
+      const hub = hubStatus(cell.row.original);
+      return <StatusDot tone={hub.tone}>{hub.label}</StatusDot>;
+    },
   }),
   helper.accessor((row) => parseDecimalOrZero(row.sstRate), {
     id: "sst",

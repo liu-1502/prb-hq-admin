@@ -10,6 +10,11 @@ type AssistantUsageState = {
   callsToday: number;
   cap: number;
   setCap: (cap: number) => void;
+  /**
+   * DEMO ONLY, not for the build: puts this month's spend at a level so the
+   * panel's states can be shown (`?usage=warn|cap|ok` on any page).
+   */
+  demo: (level: "ok" | "warn" | "cap") => void;
 };
 
 export const useAssistantUsage = create<AssistantUsageState>()((set) => ({
@@ -17,4 +22,9 @@ export const useAssistantUsage = create<AssistantUsageState>()((set) => ({
   callsToday: 184,
   cap: 800,
   setCap: (cap) => set({ cap }),
+  demo: (level) =>
+    set(({ cap }) => ({
+      spend:
+        level === "cap" ? cap : level === "warn" ? Math.round(cap * 84) / 100 : 312.4,
+    })),
 }));

@@ -306,11 +306,13 @@
   transition-duration: 0.12s;
   transition-timing-function: ease-in;
 }
+/* Menus and select lists. The DS has no dropdown menu, so they take what it
+   gives its other popups (Date picker menu, dialogs, tooltips): r12, bg_light,
+   no border, the DS popup shadow 0 0 8px #0000001a. */
 @utility popup {
   background: var(--surface);
-  border: 1px solid var(--line-popup);
-  box-shadow: var(--shadow-popup);
-  border-radius: 12px; /* the DS radius; menus are not in the DS (derived) */
+  box-shadow: var(--shadow-modal);
+  border-radius: 12px;
 }
 /* 02_Whitelabel Base › Input field, Size=40px: r12, pad 8/12. Text is
    14px (text-sm), by decision: the DS's 16/24 read too large here. */
@@ -370,59 +372,15 @@
 
 /* ---------------------------------------------------------------------------
    The assistant, as the till draws it (till-v2 "leaf" theme, brand #0b5144).
-   Colours are the till's, not the DS's (derived): --ai-1 and --ai-2 tint the
-   row, --ai-visor is the eyelid that blinks over the visor. The avatar is
+   Colours are the till's, not the DS's (derived): --ai-visor is the eyelid
+   that blinks over the visor. The avatar is
    three layers on one square: the body, the eyelid, the star. At rest only
-   the eyelid moves (a blink every 5.4s) and the ring is still, so the corner
-   of a review screen has no running motion; on hover the ring runs and the
-   avatar comes alive, as on the till. No motion for reduced-motion users.
+   the eyelid moves (a blink every 5.4s), so the sidebar has no running
+   motion; hovering "Ask assistant" brings the avatar alive, as on the till.
+   No motion for reduced-motion users.
    --------------------------------------------------------------------------- */
 :root {
-  --ai-1: #2f7a4f;
-  --ai-2: #bfe0cc;
   --ai-visor: #0d3b22;
-}
-
-/* The till's ring at this console's 1px: two background layers, the fill on
-   the padding box and a brand-to-mint gradient on the border box, stretched
-   to 240% and, on hover, slid along so light runs round the edge. */
-.ai-entry {
-  border: 1px solid transparent;
-  background:
-    linear-gradient(
-        135deg,
-        color-mix(in srgb, var(--ai-1) 12%, var(--surface)),
-        color-mix(in srgb, var(--ai-2) 30%, var(--surface))
-      )
-      padding-box,
-    linear-gradient(135deg, var(--ai-1), var(--ai-2), var(--ai-1)) border-box;
-  background-size: 100% 100%, 240% 240%;
-  background-position: 0 0, 0% 50%;
-}
-.ai-entry:hover {
-  animation: aiRing 7s linear infinite;
-  background:
-    linear-gradient(
-        135deg,
-        color-mix(in srgb, var(--ai-1) 18%, var(--surface)),
-        color-mix(in srgb, var(--ai-2) 45%, var(--surface))
-      )
-      padding-box,
-    linear-gradient(135deg, var(--ai-1), var(--ai-2), var(--ai-1)) border-box;
-  background-size: 100% 100%, 240% 240%;
-}
-@keyframes aiRing {
-  to { background-position: 0 0, 240% 50%; }
-}
-/* On the Assistant page the row is selected the way a menu item is: the flat
-   brand tint, no ring. */
-.ai-entry[aria-current="page"],
-.ai-entry[aria-current="page"]:hover {
-  animation: none;
-  background: var(--accent-tint-95);
-}
-.ai-entry[aria-current="page"]:hover {
-  background: var(--accent-tint-93);
 }
 
 .aiimg {
@@ -448,16 +406,37 @@
   transform-origin: 50% 0;
   animation: aiBlink 5.4s ease-in-out infinite;
 }
+/* The assistant's sparkle (the one on "Ask assistant") over the avatar's
+   top-right corner, at a third of its size so the small cross still reads. */
 .ai-s {
-  inset: 0;
-  background: url(/img/assistant-star.png) center / contain no-repeat;
-  transform-origin: 72% 14%;
+  position: absolute;
+  left: 66%;
+  top: -8%;
+  width: 34%;
+  height: 34%;
+  overflow: visible;
+  pointer-events: none;
+  transform-origin: 50% 50%;
 }
-.ai-entry:hover .aiimg {
-  animation: aiIdle 2.6s ease-in-out infinite;
+/* "Ask assistant": a white pill ringed by a brand-green-to-gold gradient
+   (the gold of the assistant), with a sparkle in the same gradient.
+   Hover and open tint the inside from green to gold, faintly. Asked for by
+   design (02/12); the DS has no gradient of its own. */
+:root {
+  --ai-gold: #d9a441;
+  --ai-gradient: linear-gradient(90deg, var(--accent-500), var(--ai-gold));
 }
-.ai-entry:hover .ai-s {
-  animation: aiStar 1.8s ease-in-out infinite;
+.ai-launch {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    var(--ai-gradient) border-box;
+}
+.ai-launch:hover,
+.ai-launch[aria-expanded="true"] {
+  background:
+    linear-gradient(90deg, var(--accent-tint-95), #fbf3e3) padding-box,
+    var(--ai-gradient) border-box;
 }
 @keyframes aiIdle {
   0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
@@ -478,7 +457,7 @@
   100% { opacity: 0; transform: scale(0.4) rotate(18deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ai-entry, .aiimg, .ai-lid, .ai-s { animation: none; }
+  .aiimg, .ai-lid, .ai-s { animation: none; }
   .ai-s { opacity: 1; transform: none; }
 }
 
@@ -650,14 +629,17 @@
 
 /* In a table, an action cell (a column with no visible header) that holds a
    single chevron, icon or button centres it; two or more stay right-aligned
-   as a group. */
+   as a group. A column whose rows have one button on some and several on
+   others marks its group data-align="start": left-aligned on every row, so
+   the buttons start at the same edge instead of jumping between centre and
+   right. */
 [data-slot="table-container"]:not([data-layout="cards"]) td[data-label=""]:not(:first-child):is(
     :has(> :is(button, a, svg):only-child),
-    :has(> div:only-child > :is(button, a):only-child)
+    :has(> div:only-child:not([data-align="start"]) > :is(button, a):only-child)
   ) {
   text-align: center;
 }
-[data-slot="table-container"]:not([data-layout="cards"]) td[data-label=""]:not(:first-child) > div:only-child:has(> :is(button, a):only-child) {
+[data-slot="table-container"]:not([data-layout="cards"]) td[data-label=""]:not(:first-child) > div:only-child:not([data-align="start"]):has(> :is(button, a):only-child) {
   justify-content: center;
 }
 /* Icons are blocks (preflight), so text-align can't centre one. */
@@ -693,4 +675,39 @@ td[data-emphasis="strong"] :is(.text-ink-muted, .text-ink-secondary) {
 input[type="search"]::-webkit-search-cancel-button {
   -webkit-appearance: none;
   display: none;
+}
+
+/* The sign-in screens' background, the whole page: the till's brand panel
+   (".signin-brand"), the brand colour with three faint white rings from the
+   top right corner — one object, one hue. */
+.auth-band {
+  background:
+    radial-gradient(circle at 100% 0%, rgb(255 255 255 / 0.05) 0 34%, transparent 34.2%),
+    radial-gradient(circle at 100% 0%, rgb(255 255 255 / 0.04) 0 56%, transparent 56.2%),
+    radial-gradient(circle at 100% 0%, rgb(255 255 255 / 0.03) 0 78%, transparent 78.2%),
+    var(--accent-500);
+}
+
+/* The Assistant's greeting avatar keeps moving. */
+.ai-hero.aiimg {
+  animation: aiIdle 2.6s ease-in-out infinite;
+}
+.ai-hero .ai-s {
+  animation: aiStar 1.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-hero.aiimg, .ai-hero .ai-s { animation: none; }
+}
+
+/* Assistant activity › Conversation: the turn the row was opened from lights
+   up for a moment, then fades, so the chat reads as one thread after. */
+@keyframes turnFlash {
+  0%, 45% { background-color: var(--accent-tint-95); }
+  100% { background-color: transparent; }
+}
+.turn-flash {
+  animation: turnFlash 1.8s ease-out 0.15s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn-flash { animation: none; }
 }

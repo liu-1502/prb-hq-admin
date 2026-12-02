@@ -36,6 +36,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "~/components/ui/tabs";
 import { Textarea } from "~/components/ui/textarea";
 import { toast } from "~/components/ui/toast";
 import { formatDateTime, parseDecimal } from "~/lib/format";
+import { hubStatus } from "~/lib/hub";
 import { usePending } from "~/lib/pending";
 import { useMe, useOutlet, useTills } from "~/mock/queries";
 import type { Outlet, Till } from "~/mock/types";
@@ -453,11 +454,6 @@ function ArchiveTillDialog({
   );
 }
 
-/** PRD 7.10: the hub reports every 10s and counts as gone after 30s. */
-function hubOnline(lastReportAt: string | null) {
-  if (lastReportAt === null) return false;
-  return Date.now() - Date.parse(lastReportAt) < 30_000;
-}
 
 function EnrolmentDialog({
   outlet,
@@ -540,7 +536,7 @@ function HubTab({ outlet }: { outlet: Outlet }) {
   const [confirming, setConfirming] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
   const enrolled = outlet.hubEnrolledAt !== null;
-  const online = hubOnline(outlet.hubLastReportAt);
+  const hub = hubStatus(outlet);
 
   return (
     <SetupPage>
@@ -548,19 +544,8 @@ function HubTab({ outlet }: { outlet: Outlet }) {
       <SetupSection title="Hub" note="One per outlet. It keeps the outlet selling when the internet drops.">
         <SetupBlock>
           <SetupRow label="Status">
-            {!enrolled ? (
-              <StatusDot tone="muted">Not enrolled</StatusDot>
-            ) : (
-              <StatusDot tone={online ? "success" : "error"}>
-                {online ? "Connected" : "Disconnected"}
-                {outlet.hubLastReportAt !== null && (
-                  <span className="text-ink-muted">
-                    {" "}
-                    · last report {formatDateTime(outlet.hubLastReportAt)}
-                  </span>
-                )}
-              </StatusDot>
-            )}
+            {/* PRD NR-03: "Disconnected since hh:mm" when the reports stop. */}
+            <StatusDot tone={hub.tone}>{hub.label}</StatusDot>
           </SetupRow>
           {enrolled && outlet.hubEnrolledAt !== null && (
             <SetupRow label="Enrolled">

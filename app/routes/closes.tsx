@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { TriangleAlertIcon } from "lucide-react";
+import { DatePicker } from "~/components/ui/date-picker";
 import { useSearchParams } from "react-router";
 import type { Route } from "./+types/closes";
 
@@ -35,7 +36,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "~/components/ui/dialog";
-import { Input } from "~/components/ui/input";
 import { Select } from "~/components/ui/select";
 import { Switch } from "~/components/ui/switch";
 import { Textarea } from "~/components/ui/textarea";
@@ -575,24 +575,28 @@ function ClosesScreen() {
         )}
         <FilterGroup>
           <label className="flex items-center gap-2 text-sm text-ink-secondary">
-            <Input
-              type="date"
+            <DatePicker
+              placeholder="From"
               aria-label="From"
               className="w-40"
               value={from}
+              rangeStart={from}
+              rangeEnd={to}
               max={to || undefined}
-              onChange={(e) => patch({ from: e.target.value })}
+              onChange={(next) => patch({ from: next })}
             />
           </label>
           <label className="flex items-center gap-2 text-sm text-ink-secondary">
             To
-            <Input
-              type="date"
+            <DatePicker
+              placeholder="Any date"
               aria-label="To"
               className="w-40"
               value={to}
+              rangeStart={from}
+              rangeEnd={to}
               min={from || undefined}
-              onChange={(e) => patch({ to: e.target.value })}
+              onChange={(next) => patch({ to: next })}
             />
           </label>
         </FilterGroup>

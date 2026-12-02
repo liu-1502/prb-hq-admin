@@ -42,7 +42,7 @@ Inter (the POS face); figures use Inter's tabular digits.
 
 | Area | Screens |
 | --- | --- |
-| In the sidebar | Register closes, Stock · Menu (dishes / categories / modifier groups), Stock items, Discounts, Synonyms · Outlets, Floor plan, Tenders · Staff & roles, Audit log · Assistant (its own row at the foot) |
+| In the sidebar | Register closes, Stock · Menu (dishes / categories / modifier groups), Stock items, Discounts, Synonyms · Outlets, Floor plan, Tenders · Staff & roles, Audit log · Assistant ("Ask assistant" under the logo, opens a side panel) |
 | Opened from another screen | Outlet detail (its own Settings / Tills / Hub tabs), Dish detail, Stock history, Load counted stock |
 | Built but hidden from the sidebar (`live: false` in `app/shell/nav.ts`, as in the original) | Dashboard (opens the first sidebar entry), Promotions, Requests, Suppliers, Daily sales, Refunds & voids |
 | Outside the shell | Sign in, Invite, Forgot password, Reset password, Not found |
@@ -215,20 +215,22 @@ dish photos included, is served from the project.
   brand setting supplies them. Together they are a link home, as a logo is
   everywhere. Collapsed, the mark is the expand button and turns into the
   expand icon on hover or keyboard focus.
-  The assistant is not in the menu groups. It is a tool you talk to, so it has
-  its own row above the account, as the till keeps it apart on a floating
-  button, and drawn from that button (till "leaf" theme, colours derived, in
-  `app.css`): a pill in the assistant's tint inside a 1px gradient ring, with
-  the till's avatar. At rest it is quiet — the ring is still and only the
-  avatar's eyelid blinks — so a review screen has no running motion in its
-  corner; on hover the ring runs and the avatar comes alive; reduced motion
-  stops it all. It has no chevron (it opens a page, like a menu item; the
-  account's chevron opens a menu) and, on its own page, is selected the way a
-  menu item is. It is one line, "Assistant"; from 80% of HQ's monthly cap
-  (T-088) a warning line says how much is used, for users who can edit the
-  menu. The figure comes from the store the Assistant page's usage dialog
-  writes (`app/lib/assistant-usage.ts`). Collapsed, the row is the avatar
-  alone.
+  The assistant is not a page: it is a panel beside whatever page is open.
+  At HQ it does three jobs that belong to the work around it — change prices
+  and recipes by typing (T-071), look back at what outlet staff did through
+  it, with undo (T-070, T-074), and its monthly cap (T-088) — so it is opened
+  from where it is always in view and works over the page you are on.
+  "Ask assistant" sits right under the logo, shaped like a field (12px
+  corners, the till's avatar, the ⌘J / Ctrl+J shortcut), with a warning dot
+  on the avatar from 80% of the cap; collapsed, the avatar alone. It opens
+  the panel docked on the right (360px, so the Menu table still fits beside
+  it at 1440px and a price changed from the chat shows in it), full screen
+  on a phone; Esc or × closes it. The panel holds the usage meter and two
+  tabs, Chat and Activity; the chat stays put while you look at the log, and
+  its filters are its own, not the page's query string
+  ([`assistant-panel.tsx`](app/components/assistant-panel.tsx),
+  [`lib/assistant-panel.ts`](app/lib/assistant-panel.ts)). An old link to
+  `/assistant` or `/assistant?tab=activity` opens the panel on the home page.
   The account sits at the foot of the sidebar as a ringed pill with a solid
   brand avatar; its menu opens to the right. The rule under page tabs runs
   the full width of the page.
@@ -329,6 +331,15 @@ dish photos included, is served from the project.
   "needs review" filter ([`lib/closes.ts`](app/lib/closes.ts)). The original
   sidebar has no counts. It is the only queue HQ has in phase 1; stock
   approvals and supplier orders would join it in phase 2.
+- **The sign-in screens are on the brand** ([`auth-card.tsx`](app/components/auth-card.tsx)):
+  sign in, forgot, reset and invite keep one centred card, on a full-screen
+  background that is the till's brand panel (#0b5144 with faint white rings).
+  Above the card, the mark in a white disc, "PappaRich" and "HQ Admin", so
+  the page can't be taken for the till; under it, "For HQ staff. Outlet staff
+  sign in on the till." Signing in: mail and lock icons in the fields, the
+  cursor starts in the password (the demo fills the email), the email is
+  checked for its shape, Show / Hide password, a warning while Caps Lock is
+  on, "Forgot password?" right under the password, errors under each field.
 - **The floor plan fills its card.** The room keeps the till's layout and
   grows evenly with the width, up to 1.5× the till's size, and never taller
   than the screen has left below it, so the whole room stays in view.
@@ -365,10 +376,25 @@ These close Phase 1 gaps the consolidated PRD (27 Nov 2026) asks of the HQ
 admin and the original console does not have.
 
 - **Tenders** (`/tenders`) — "HQ owns … tenders", "a list HQ configures,
-  e-wallets included". Kind, sort, counted-at-close, opens-drawer, rounds.
+  e-wallets included". Kind, sort, counted-at-close, opens-drawer, rounds,
+  and the two NR-51 asks: shown up front or under More, and whether the
+  cashier must type the terminal's reference (T-051) — columns Shown and
+  Reference in the list.
 - **Hub tab** on an outlet — write authority hub/cloud (NR-04) and the
   one-time enrolment code an HQ admin issues for a technician (NR-05), with
-  the connected / disconnected rule of 7.10 (30s without a report).
+  the connected / disconnected rule of 7.10 (30s without a report). The
+  Outlets list has a Hub column too (NR-03): Connected, "Disconnected since
+  hh:mm" (the last report, with the date when it is not today) or Not
+  enrolled ([`lib/hub.ts`](app/lib/hub.ts)). In the fixtures a reporting hub
+  keeps reporting: its last report is a few seconds old at every read.
+- **A dish with no recipe is not on sale** (NR-17): a "Not on sale" badge by
+  its name in Menu, "No recipe" in the warning colour for its plate cost, and
+  a warning notice on the dish ("A dish with no recipe can't be sold at any
+  outlet…") instead of the old line saying its sales would simply take
+  nothing from stock. A recipe without a dine-in price now shows its plate
+  cost, not "No recipe".
+- **Load counted stock** opens on the outlet whose hub is enrolled, as Stock
+  and Floor plan do, not on whichever outlet comes first.
 - **Reserved** column on Stock (T-068), and the status now reads on hand minus
   reserved, so a dish blocks the way 7.3 describes.
 - **Expiry date** on a staff account, required for the Outlet technician role

@@ -93,7 +93,8 @@ export function SelectItem({
       data-slot="select-item"
       className={cn(
         "group/item flex h-10 cursor-pointer items-center rounded-lg px-2 font-sans text-sm text-ink transition-[background-color] duration-100 ease-in outline-none select-none data-disabled:cursor-not-allowed data-disabled:text-ink-disabled data-highlighted:bg-fill-menu data-disabled:data-highlighted:bg-transparent",
-        "justify-between data-[selected]:font-medium data-[selected]:text-accent-selected",
+        // DS select, Select=Yes: text_dark, regular; the brand check marks it.
+        "justify-between data-[selected]:text-ink",
         className,
       )}
       {...props}

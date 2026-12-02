@@ -1,11 +1,11 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
   PencilIcon,
   PlusIcon,
-  Trash2Icon,
-} from "lucide-react";
+  Trash2Icon, TriangleAlertIcon } from "lucide-react";
 import type { Route } from "./+types/dish";
 
 import { ConfirmDialog } from "~/components/confirm-dialog";
@@ -47,6 +47,7 @@ import {
 import { IMAGE_TYPES, imageError } from "~/lib/image";
 import { usePending } from "~/lib/pending";
 import {
+  archiveDish,
   useAllStockItems,
   useCategories,
   useDish,
@@ -531,11 +532,26 @@ function RecipePanel({
       }
     >
       {!hasRecipe ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-dashed border-line-control px-4 py-3">
-          <p className="text-sm text-ink-secondary">
-            No recipe yet. Without one, sales of this dish take nothing from
-            stock and it has no plate cost.
-          </p>
+        // PRD NR-17: a dish with no recipe can't be sold at any outlet. The
+        // whole notice is in the warning colour, as the dish is off the tills.
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-line bg-(--alert-warning) px-4 py-3"
+        >
+          <div className="flex items-start gap-2">
+            <TriangleAlertIcon
+              size={20}
+              aria-hidden="true"
+              fill="currentColor"
+              stroke="white"
+              className="mt-0.5 shrink-0 text-warning"
+            />
+            <p className="text-sm text-ink">
+              <span className="font-semibold">Not on sale.</span> A dish with
+              no recipe can&rsquo;t be sold at any outlet. Add its recipe to
+              put it on the tills.
+            </p>
+          </div>
           {editable && (
             <Button
               size="compact"
@@ -566,6 +582,7 @@ function DishScreen({ dishId }: { dishId: string }) {
   const groupsQuery = useModifierGroups();
   const costQuery = usePlateCost(dishId);
   const [dialog, setDialog] = useState<"edit" | "archive" | null>(null);
+  const queryClient = useQueryClient();
   const [imageProblem, setImageProblem] = useState<string | null>(null);
   const [uploading, runUpload] = usePending();
   const [removing, runRemove] = usePending();
@@ -616,7 +633,7 @@ function DishScreen({ dishId }: { dishId: string }) {
           )
         }
       />
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Panel title="Prices">
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
             {CHANNELS.map((channel) => (
@@ -717,6 +734,8 @@ function DishScreen({ dishId }: { dishId: string }) {
           confirmLabel="Archive"
           destructive
           onConfirm={() => {
+            archiveDish(dish.id);
+            void queryClient.invalidateQueries({ queryKey: ["dishes"] });
             setDialog(null);
             toast.success(`${dish.name} archived`);
           }}

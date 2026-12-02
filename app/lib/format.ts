@@ -103,6 +103,21 @@ export function formatDateTime(value: string | null): string {
   return d === null ? "—" : dateTimeFmt.format(d);
 }
 
+const timeFmt = new Intl.DateTimeFormat(LOCALE, {
+  timeStyle: "short",
+  timeZone: TIMEZONE,
+});
+const dayKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE });
+
+/** "hh:mm" for a time today (Malaysia time), else the date and time. */
+export function formatTimeOrDateTime(value: string | null): string {
+  const d = toDate(value);
+  if (d === null) return "—";
+  return dayKeyFmt.format(d) === dayKeyFmt.format(new Date())
+    ? timeFmt.format(d)
+    : dateTimeFmt.format(d);
+}
+
 export function formatDate(value: string | null): string {
   const d = toDate(value);
   return d === null ? "—" : dateFmt.format(d);

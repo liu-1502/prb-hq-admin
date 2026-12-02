@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, useId, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
@@ -32,7 +33,7 @@ import {
   TableRow,
 } from "~/components/table";
 import { StatusBadge } from "~/components/ui/badge";
-import { Button } from "~/components/ui/button";
+import { Button, buttonClasses } from "~/components/ui/button";
 import {
   Dialog,
   DialogBody,
@@ -68,6 +69,11 @@ import { parseCsv } from "~/lib/csv-parse";
 import { mockDelay, usePending } from "~/lib/pending";
 import { IMAGE_TYPES, imageError } from "~/lib/image";
 import {
+  archiveCategory,
+  archiveModifierGroup,
+  saveCategory,
+  saveDish,
+  saveModifierGroup,
   useAllStockItems,
   useCategories,
   useDishes,
@@ -102,9 +108,20 @@ function Price({ value }: { value: string | undefined }) {
   return <>{formatMoney(value)}</>;
 }
 
+/**
+ * Food cost in the list: plain when it is within 30%, a badge only when it is
+ * not (warning to 35%, error above). A colour on every row hid the few that
+ * need a look among the many that don't.
+ */
 function FoodCostBadge({ cost }: { cost: PlateCost }) {
   if (cost.foodCostPct === null || cost.band === null)
     return <span className="text-ink-muted">—</span>;
+  if (cost.band === "ok")
+    return (
+      <span className="font-mono tabular-nums">
+        {formatPercent(cost.foodCostPct)}
+      </span>
+    );
   return (
     <StatusBadge tone={BAND_TONE[cost.band]}>
       {formatPercent(cost.foodCostPct)}
@@ -112,7 +129,35 @@ function FoodCostBadge({ cost }: { cost: PlateCost }) {
   );
 }
 
-function CostCells({ cost }: { cost: PlateCost | null | "loading" | "error" }) {
+/** Columns the dish list sorts by. "category" is the menu's own order. */
+type DishSortKey = "category" | "name" | "dine_in" | "takeaway" | "plate" | "food";
+type DishSort = { key: DishSortKey; dir: "asc" | "desc" };
+
+/** Words first A→Z; amounts highest first, as you look for the costly ones. */
+const FIRST_DIR: Record<DishSortKey, DishSort["dir"]> = {
+  category: "asc",
+  name: "asc",
+  dine_in: "desc",
+  takeaway: "desc",
+  plate: "desc",
+  food: "desc",
+};
+
+/** Food cost filter: by the bands the badge shows. */
+const COST_FILTERS = [
+  { value: "any", label: "Any food cost" },
+  { value: "warn", label: "Above 30%" },
+  { value: "high", label: "Above 35%" },
+] as const;
+type CostFilter = (typeof COST_FILTERS)[number]["value"];
+
+function CostCells({
+  cost,
+  hasRecipe,
+}: {
+  cost: PlateCost | null | "loading" | "error";
+  hasRecipe: boolean;
+}) {
   if (cost === "loading" || cost === "error") {
     const mark = cost === "loading" ? "…" : "—";
     return (
@@ -126,11 +171,24 @@ function CostCells({ cost }: { cost: PlateCost | null | "loading" | "error" }) {
       </>
     );
   }
-  if (cost === null || cost.foodCostPct === null)
+  // No recipe: the dish can't be sold (PRD NR-17), so say so in the warning
+  // colour. A recipe with no dine-in price has a plate cost but no food cost.
+  if (!hasRecipe || cost === null)
     return (
       <>
-        <TableCell align="right" className="text-ink-muted">
+        <TableCell align="right" className="text-warning-text">
           No recipe
+        </TableCell>
+        <TableCell align="right" className="text-ink-muted">
+          —
+        </TableCell>
+      </>
+    );
+  if (cost.foodCostPct === null)
+    return (
+      <>
+        <TableCell align="right" mono emphasis="quiet">
+          {formatMoney(cost.plateCost)}
         </TableCell>
         <TableCell align="right" className="text-ink-muted">
           —
@@ -194,7 +252,7 @@ function ImagePicker({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-sm font-medium text-ink">Image</span>
+      <span className="text-sm font-semibold text-ink">Image</span>
       <div className="flex items-center gap-3">
         <DishThumb
           url={file === null ? null : preview}
@@ -203,7 +261,13 @@ function ImagePicker({
         />
         <div className="flex flex-col items-start gap-1">
           <div className="flex items-center gap-2">
-            <label className="inline-flex h-8 cursor-pointer items-center rounded-md border border-line-control bg-surface px-3 text-sm font-medium text-ink-strong hover:bg-fill-hover focus-within:focus-ring">
+            <label
+              className={buttonClasses(
+                "plain",
+                "compact",
+                "focus-within:focus-ring",
+              )}
+            >
               <input
                 type="file"
                 accept={IMAGE_TYPES.join(",")}
@@ -240,31 +304,35 @@ function ImagePicker({
   );
 }
 
+/** Under each price: blank means the dish is not sold on that channel. */
+const NOT_SOLD: Record<Channel, string> = {
+  dine_in: "Blank if not sold dine-in.",
+  takeaway: "Blank if not sold for takeaway.",
+};
+
 function PriceFields({
   draft,
   errors,
-  hint = null,
   onChange,
 }: {
   draft: Record<Channel, string>;
   errors: Partial<Record<Channel, string | null>>;
-  hint?: React.ReactNode;
   onChange: (next: Record<Channel, string>) => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-4">
+    <div className="grid grid-cols-2 items-start gap-4">
       {CHANNELS.map((channel) => (
         <Field
           key={channel}
           label={`${CHANNEL_LABEL[channel]} price`}
-          hint={hint}
+          hint={NOT_SOLD[channel]}
           error={errors[channel] ?? null}
         >
           {({ id, describedBy, invalid }) => (
             <InputGroup>
               <InputPrefix>RM</InputPrefix>
               <Input
-                placeholder="e.g. 12.90"
+                placeholder="0.00"
                 id={id}
                 inputMode="decimal"
                 value={draft[channel]}
@@ -323,6 +391,7 @@ function DishForm({
   };
   const errorFor = (value: string | null) => (submitted ? value : null);
   const [pending, run] = usePending();
+  const queryClient = useQueryClient();
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -334,6 +403,24 @@ function DishForm({
             setSubmitted(true);
             if (Object.values(errors).some((e) => e !== null)) return;
             run(() => {
+              const money = (v: string) =>
+                v.trim() === "" ? undefined : Number(v.trim()).toFixed(2);
+              const dineIn = money(prices.dine_in);
+              const takeaway = money(prices.takeaway);
+              saveDish({
+                id: dish?.id ?? null,
+                code: code.trim().toUpperCase(),
+                name: name.trim(),
+                categoryId,
+                prices: {
+                  ...(dineIn === undefined ? {} : { dine_in: dineIn }),
+                  ...(takeaway === undefined ? {} : { takeaway }),
+                },
+                sort: sort.trim() === "" ? 0 : Number(sort.trim()),
+                imageUrl: image === null ? undefined : URL.createObjectURL(image),
+              });
+              void queryClient.invalidateQueries({ queryKey: ["dishes"] });
+              void queryClient.invalidateQueries({ queryKey: ["plate-costs"] });
               if (dish === null)
                 toast.success(`${name.trim()} added`, {
                   description: "Add modifier groups and a recipe here.",
@@ -345,16 +432,35 @@ function DishForm({
         >
           <DialogHeader>
             <DialogTitle>{dish === null ? "New dish" : "Edit dish"}</DialogTitle>
+            {/* Each price says what its blank means, under the field. */}
             <DialogDescription>
-              Leave a channel&rsquo;s price blank when the dish is not sold
-              there. Tills pick up changes within a minute.
+              Tills pick up changes within a minute.
             </DialogDescription>
           </DialogHeader>
-          <DialogBody className="gap-4">
-            <div className="grid grid-cols-[10rem_1fr] gap-4">
+          {/* One grid of two equal columns, so every field lines up with the
+              ones above it: name and code, category and sort, the two
+              prices; the image across both. Name leads: it is how people
+              know the dish. */}
+          <DialogBody className="gap-5">
+            <div className="grid grid-cols-2 items-start gap-4">
+              <Field label="Name" error={errorFor(errors.name)}>
+                {({ id, describedBy, invalid }) => (
+                  <Input
+                    placeholder="e.g. Nasi Lemak Biasa"
+                    id={id}
+                    autoFocus={dish === null}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    aria-invalid={invalid || undefined}
+                    aria-describedby={describedBy}
+                  />
+                )}
+              </Field>
               <Field
                 label="Code"
-                hint={dish === null ? "Fixed once saved." : null}
+                // Said on edit too, where the field is locked, so the
+                // grey box has a reason.
+                hint="Can’t be changed once saved."
                 error={errorFor(errors.code)}
               >
                 {({ id, describedBy, invalid }) => (
@@ -363,26 +469,16 @@ function DishForm({
                     id={id}
                     value={code}
                     disabled={dish !== null}
+                    autoCapitalize="characters"
+                    spellCheck={false}
                     onChange={(e) => setCode(e.target.value)}
                     aria-invalid={invalid || undefined}
                     aria-describedby={describedBy}
                   />
                 )}
               </Field>
-              <Field label="Name" error={errorFor(errors.name)}>
-                {({ id, describedBy, invalid }) => (
-                  <Input
-                    placeholder="e.g. Nasi Lemak Biasa"
-                    id={id}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    aria-invalid={invalid || undefined}
-                    aria-describedby={describedBy}
-                  />
-                )}
-              </Field>
             </div>
-            <div className="grid grid-cols-[1fr_8rem] gap-4">
+            <div className="grid grid-cols-2 items-start gap-4">
               <Field label="Category" error={errorFor(errors.categoryId)}>
                 {({ id, describedBy, invalid }) =>
                   pickable.length === 0 ? (
@@ -407,7 +503,11 @@ function DishForm({
                   )
                 }
               </Field>
-              <Field label="Sort" hint="Blank = 0." error={errorFor(errors.sort)}>
+              <Field
+                label="Sort"
+                hint="Lower numbers show first. Blank = 0."
+                error={errorFor(errors.sort)}
+              >
                 {({ id, describedBy, invalid }) => (
                   <Input
                     placeholder="e.g. 10"
@@ -450,29 +550,65 @@ function DishForm({
   );
 }
 
+/*
+ * The dish list keeps its table on a narrower page by dropping, in turn,
+ * what is least needed to judge a dish's price and cost: the modifier groups
+ * (they are on the dish's page), then the Category column (said under the
+ * code instead). Container widths, so it follows the space the list has, not
+ * the window; the table turns to cards only once even that does not fit.
+ */
+const HIDE_NARROWER = "@max-[62rem]/dishes:hidden";
+const HIDE_NARROW = "@max-[50rem]/dishes:hidden";
+const SHOW_NARROW = "hidden @max-[50rem]/dishes:inline";
+
 function DishTable({
   rows,
   groups,
   categoryName,
+  sort = null,
+  onSort,
 }: {
   rows: Dish[];
   groups: ModifierGroup[];
   /** null hides the Category column, for the table nested under a category. */
   categoryName: ((id: string) => string) | null;
+  /** Given, the headers sort the list (the Dishes tab); not under a category. */
+  sort?: DishSort | null;
+  onSort?: (key: DishSortKey) => void;
 }) {
   const costs = usePlateCosts();
   const rowLink = useRowLink();
+  const head = (key: DishSortKey) =>
+    onSort === undefined
+      ? {}
+      : {
+          sortable: true,
+          direction: sort?.key === key ? sort.dir : null,
+          onClick: () => onSort(key),
+        };
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Dish</TableHead>
-          {categoryName !== null && <TableHead>Category</TableHead>}
-          <TableHead align="right">Dine-in</TableHead>
-          <TableHead align="right">Takeaway</TableHead>
-          <TableHead align="right">Plate cost</TableHead>
-          <TableHead align="right">Food cost</TableHead>
-          <TableHead>Modifier groups</TableHead>
+          <TableHead {...head("name")}>Dish</TableHead>
+          {categoryName !== null && (
+            <TableHead {...head("category")} className={HIDE_NARROW}>
+              Category
+            </TableHead>
+          )}
+          <TableHead align="right" {...head("dine_in")}>
+            Dine-in
+          </TableHead>
+          <TableHead align="right" {...head("takeaway")}>
+            Takeaway
+          </TableHead>
+          <TableHead align="right" {...head("plate")}>
+            Plate cost
+          </TableHead>
+          <TableHead align="right" {...head("food")}>
+            Food cost
+          </TableHead>
+          <TableHead className={HIDE_NARROWER}>Modifier groups</TableHead>
           <TableHead align="right">
             <span className="sr-only">Open</span>
           </TableHead>
@@ -497,17 +633,31 @@ function DishTable({
                   >
                     {dish.name}
                   </Link>
-                  <span className="font-mono text-xs text-ink-muted">
-                    {dish.code}
+                  <span className="text-xs text-ink-muted">
+                    <span className="font-mono">{dish.code}</span>
+                    {categoryName !== null && (
+                      // The Category column's place, once it is hidden.
+                      <span className={SHOW_NARROW}>
+                        {" · "}
+                        {categoryName(dish.categoryId)}
+                      </span>
+                    )}
                   </span>
                 </div>
-                {dish.archived && (
+                {dish.archived ? (
                   <StatusBadge tone="neutral">Archived</StatusBadge>
+                ) : (
+                  dish.recipe.length === 0 && (
+                    // PRD NR-17: a dish with no recipe can't be sold anywhere.
+                    <StatusBadge tone="warning">Not on sale</StatusBadge>
+                  )
                 )}
               </div>
             </TableCell>
             {categoryName !== null && (
-              <TableCell emphasis="quiet">{categoryName(dish.categoryId)}</TableCell>
+              <TableCell emphasis="quiet" className={HIDE_NARROW}>
+                {categoryName(dish.categoryId)}
+              </TableCell>
             )}
             <TableCell align="right" mono emphasis="strong">
               <Price value={dish.prices.dine_in} />
@@ -516,6 +666,7 @@ function DishTable({
               <Price value={dish.prices.takeaway} />
             </TableCell>
             <CostCells
+              hasRecipe={dish.recipe.length > 0}
               cost={
                 costs.isPending
                   ? "loading"
@@ -524,7 +675,7 @@ function DishTable({
                     : (costs.data.get(dish.id) ?? null)
               }
             />
-            <TableCell emphasis="quiet">
+            <TableCell emphasis="quiet" className={HIDE_NARROWER}>
               {dish.groupIds.length === 0 ? (
                 <span className="text-ink-muted">None</span>
               ) : (
@@ -558,10 +709,43 @@ function DishesTab({
   const [showArchived, setShowArchived] = useState(false);
   const [page, setPage] = useState(0);
   const [creating, setCreating] = useState(false);
+  const [costFilter, setCostFilter] = useState<CostFilter>("any");
+  const [sort, setSort] = useState<DishSort>({ key: "category", dir: "asc" });
+  const costs = usePlateCosts();
 
   const categoryName = (id: string) =>
     categories.find((c) => c.id === id)?.name ?? "—";
   const categoryIndex = (id: string) => categories.findIndex((c) => c.id === id);
+  // A dish with no recipe has no cost to sort or filter by.
+  const costOf = (dish: Dish) =>
+    dish.recipe.length === 0 ? null : (costs.data?.get(dish.id) ?? null);
+  const sortValue = (dish: Dish): number | string | null => {
+    switch (sort.key) {
+      case "category":
+        return categoryIndex(dish.categoryId);
+      case "name":
+        return dish.name.toLowerCase();
+      case "dine_in":
+      case "takeaway": {
+        const price = dish.prices[sort.key];
+        return price === undefined ? null : Number(price);
+      }
+      case "plate": {
+        const cost = costOf(dish);
+        return cost === null ? null : Number(cost.plateCost);
+      }
+      case "food":
+        return costOf(dish)?.foodCostPct ?? null;
+    }
+  };
+  const onSort = (key: DishSortKey) =>
+    reset(() =>
+      setSort((now) =>
+        now.key === key
+          ? { key, dir: now.dir === "asc" ? "desc" : "asc" }
+          : { key, dir: FIRST_DIR[key] },
+      ),
+    );
 
   const needle = search.trim().toLowerCase();
   const rows = dishes
@@ -569,11 +753,30 @@ function DishesTab({
       (dish) =>
         (showArchived || !dish.archived) &&
         (categoryId === ALL || dish.categoryId === categoryId) &&
+        (costFilter === "any" ||
+          (costFilter === "warn"
+            ? costOf(dish)?.band === "warn" || costOf(dish)?.band === "high"
+            : costOf(dish)?.band === "high")) &&
         (needle === "" ||
           dish.name.toLowerCase().includes(needle) ||
           dish.code.toLowerCase().includes(needle)),
     )
-    .sort((a, b) => categoryIndex(a.categoryId) - categoryIndex(b.categoryId));
+    .map((dish) => ({ dish, value: sortValue(dish) }))
+    // Dishes with nothing to sort by (not sold there, no recipe) go last
+    // either way; ties keep the menu's order.
+    .sort((a, b) => {
+      if (a.value === null || b.value === null)
+        return a.value === null ? (b.value === null ? 0 : 1) : -1;
+      const order =
+        typeof a.value === "string"
+          ? a.value.localeCompare(String(b.value))
+          : a.value - Number(b.value);
+      return (
+        (sort.dir === "asc" ? order : -order) ||
+        categoryIndex(a.dish.categoryId) - categoryIndex(b.dish.categoryId)
+      );
+    })
+    .map(({ dish }) => dish);
 
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const pageIndex = Math.min(page, pageCount - 1);
@@ -604,6 +807,13 @@ function DishesTab({
               .map((c) => ({ value: c.id, label: c.name })),
           ]}
         />
+        <Select
+          label="Food cost"
+          className="w-40"
+          value={costFilter}
+          onChange={(next) => reset(() => setCostFilter(next as CostFilter))}
+          options={COST_FILTERS.map((f) => ({ value: f.value, label: f.label }))}
+        />
         <label className="flex items-center gap-2 text-sm text-ink">
           <Switch
             checked={showArchived}
@@ -621,16 +831,21 @@ function DishesTab({
           description={
             dishes.length === 0
               ? "Add the first dish, or import a CSV."
-              : "Try another search or category."
+              : "Try another search, category or food cost."
           }
         />
       ) : (
         <>
-          <DishTable
-            rows={visible}
-            groups={groups}
-            categoryName={categoryName}
-          />
+          <div className="@container/dishes">
+            <DishTable
+              rows={visible}
+              groups={groups}
+              // One category picked: its name would repeat on every row.
+              categoryName={categoryId === ALL ? categoryName : null}
+              sort={sort}
+              onSort={onSort}
+            />
+          </div>
           <TablePagination
             rowCount={rows.length}
             noun={["dish", "dishes"]}
@@ -667,7 +882,9 @@ function CategoryForm({
   );
   const [submitted, setSubmitted] = useState(false);
   const [pending, run] = usePending();
+  const queryClient = useQueryClient();
   const error = name.trim() === "" ? "Enter a name." : null;
+  const sortError = /^\d*$/.test(sort.trim()) ? null : "Enter a whole number.";
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -677,10 +894,19 @@ function CategoryForm({
           onSubmit={(event) => {
             event.preventDefault();
             setSubmitted(true);
-            if (error !== null) return;
+            if (error !== null || sortError !== null) return;
             run(() => {
+              const trimmed = sort.trim();
+              saveCategory({
+                id: category?.id ?? null,
+                name: name.trim(),
+                sort: trimmed === "" ? 0 : Number(trimmed),
+              });
+              void queryClient.invalidateQueries({ queryKey: ["categories"] });
               toast.success(
-                category === null ? "Category created" : "Category saved",
+                category === null
+                  ? `${name.trim()} created`
+                  : `${name.trim()} saved`,
               );
               onClose();
             });
@@ -707,14 +933,19 @@ function CategoryForm({
                 />
               )}
             </Field>
-            <Field label="Sort" hint="Blank = 0.">
-              {({ id, describedBy }) => (
+            <Field
+              label="Sort"
+              hint="Blank = 0."
+              error={submitted ? sortError : null}
+            >
+              {({ id, describedBy, invalid }) => (
                 <Input
                   placeholder="e.g. 10"
                   id={id}
                   inputMode="numeric"
                   value={sort}
                   onChange={(e) => setSort(e.target.value)}
+                  aria-invalid={invalid || undefined}
                   aria-describedby={describedBy}
                 />
               )}
@@ -750,6 +981,7 @@ function CategoriesTab({
   const [params, setParams] = useSearchParams();
   const [showArchived, setShowArchived] = useState(false);
   const [dialog, setDialog] = useState<CategoryDialog | null>(null);
+  const queryClient = useQueryClient();
 
   const rows = categories.filter((c) => showArchived || !c.archived);
   const liveCount = (id: string) =>
@@ -906,6 +1138,8 @@ function CategoriesTab({
           confirmLabel="Archive"
           destructive
           onConfirm={() => {
+            archiveCategory(dialog.category.id);
+            void queryClient.invalidateQueries({ queryKey: ["categories"] });
             toast.success(`${dialog.category.name} archived`);
             setDialog(null);
           }}
@@ -1198,6 +1432,7 @@ function GroupForm({
   const [draft, setDraft] = useState(() => toGroupDraft(group));
   const [submitted, setSubmitted] = useState(false);
   const [pending, run] = usePending();
+  const queryClient = useQueryClient();
   const errors = validateGroup(draft);
   const errorFor = (value: string | null) => (submitted ? value : null);
   const update = (patch: Partial<GroupDraft>) =>
@@ -1213,6 +1448,27 @@ function GroupForm({
             setSubmitted(true);
             if (groupHasErrors(errors)) return;
             run(() => {
+              saveModifierGroup({
+                id: group?.id ?? null,
+                name: draft.name.trim(),
+                minPicks: Number(draft.minPicks.trim()),
+                maxPicks: Number(draft.maxPicks.trim()),
+                sort: draft.sort.trim() === "" ? 0 : Number(draft.sort.trim()),
+                options: draft.options.map((o) => ({
+                  id: o.id,
+                  label: o.label.trim(),
+                  priceDeltas: Object.fromEntries(
+                    (["dine_in", "takeaway"] as const)
+                      .filter((c) => o.deltas[c].trim() !== "")
+                      .map((c) => [c, Number(o.deltas[c].trim()).toFixed(2)]),
+                  ),
+                  isDefault: o.isDefault,
+                  showOnTicket: o.showOnTicket,
+                })),
+              });
+              void queryClient.invalidateQueries({
+                queryKey: ["modifier-groups"],
+              });
               toast.success(
                 group === null
                   ? `${draft.name.trim()} added`
@@ -1457,6 +1713,7 @@ function GroupsTab({
 }) {
   const [showArchived, setShowArchived] = useState(false);
   const [dialog, setDialog] = useState<GroupDialog | null>(null);
+  const queryClient = useQueryClient();
   const rows = groups.filter((g) => showArchived || !g.archived);
   const usedBy = (id: string) =>
     dishes.filter((d) => !d.archived && d.groupIds.includes(id)).length;
@@ -1561,6 +1818,10 @@ function GroupsTab({
           confirmLabel="Archive"
           destructive
           onConfirm={() => {
+            archiveModifierGroup(dialog.group.id);
+            void queryClient.invalidateQueries({
+              queryKey: ["modifier-groups"],
+            });
             toast.success(`${dialog.group.name} archived`);
             setDialog(null);
           }}

@@ -1,3 +1,4 @@
+import { DatePicker } from "~/components/ui/date-picker";
 import { useMemo, useState } from "react";
 import {
   PlusIcon,
@@ -356,23 +357,25 @@ function PromotionForm({
             <div className="grid grid-cols-2 gap-4">
               <Field label="Start date">
                 {({ id }) => (
-                  <Input
+                  <DatePicker
                     id={id}
-                    type="date"
                     value={draft.startDate}
-                    onChange={(e) => update({ startDate: e.target.value })}
+                    rangeStart={draft.startDate}
+                    rangeEnd={draft.endDate}
+                    onChange={(next) => update({ startDate: next })}
                   />
                 )}
               </Field>
               <Field label="End date" error={errorFor(errors.dates)}>
                 {({ id, describedBy, invalid }) => (
-                  <Input
+                  <DatePicker
                     id={id}
-                    type="date"
                     value={draft.endDate}
+                    rangeStart={draft.startDate}
+                    rangeEnd={draft.endDate}
                     aria-invalid={invalid || undefined}
                     aria-describedby={describedBy}
-                    onChange={(e) => update({ endDate: e.target.value })}
+                    onChange={(next) => update({ endDate: next })}
                   />
                 )}
               </Field>
@@ -503,8 +506,10 @@ export default function Promotions() {
           header: () => <span className="sr-only">Actions</span>,
           cell: (cell) => {
             const row = cell.row.original;
+            // None, one or two buttons by status: left-aligned, so each
+            // row's buttons start at the same edge.
             return (
-              <div className="flex justify-end gap-2">
+              <div data-align="start" className="flex gap-2">
                 {(row.status === "active" || row.status === "paused") && (
                   <RowAction
                     kind={row.status === "active" ? "pause" : "resume"}

@@ -694,8 +694,14 @@ function OpeningScreen() {
   const [params, setParams] = useSearchParams();
   const outletsQuery = useOutlets();
   const outlets = (outletsQuery.data ?? []).filter((o) => !o.archived);
+  // With no outlet in the URL, start on the one whose hub is enrolled — the
+  // outlet that is trading — as Stock and Floor plan do, never on whichever
+  // comes first: loading counts into the wrong outlet is hard to undo.
   const outlet =
-    outlets.find((o) => o.id === params.get("outlet")) ?? outlets[0] ?? null;
+    outlets.find((o) => o.id === params.get("outlet")) ??
+    outlets.find((o) => o.hubEnrolledAt !== null) ??
+    outlets[0] ??
+    null;
 
   return (
     <section>

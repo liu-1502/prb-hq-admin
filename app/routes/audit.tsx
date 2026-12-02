@@ -1,4 +1,6 @@
 import { useDeferredValue, useMemo, useState } from "react";
+import { Navigate, useSearchParams } from "react-router";
+import { DatePicker } from "~/components/ui/date-picker";
 import type { Route } from "./+types/audit";
 
 import { buildCsv, ExportCsvButton, type CsvColumn } from "~/components/csv";
@@ -20,7 +22,6 @@ import {
   TableRow,
 } from "~/components/table";
 import { StatusBadge, type BadgeVariant } from "~/components/ui/badge";
-import { Input } from "~/components/ui/input";
 import { Select } from "~/components/ui/select";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "~/components/ui/tabs";
 import { formatCount, formatDateTime } from "~/lib/format";
@@ -99,23 +100,27 @@ function AuthTab() {
         />
         <FilterGroup>
           <label className="flex items-center gap-2 text-sm text-ink-secondary">
-            <Input
+            <DatePicker
+              placeholder="From"
               aria-label="From"
-              type="date"
               className="w-40"
               value={filters.from}
+              rangeStart={filters.from}
+              rangeEnd={filters.to}
               max={filters.to || undefined}
-              onChange={(e) => patch({ from: e.target.value })}
+              onChange={(next) => patch({ from: next })}
             />
           </label>
           <label className="flex items-center gap-2 text-sm text-ink-secondary">
             To
-            <Input
-              type="date"
+            <DatePicker
+              placeholder="Any date"
               className="w-40"
               value={filters.to}
+              rangeStart={filters.from}
+              rangeEnd={filters.to}
               min={filters.from || undefined}
-              onChange={(e) => patch({ to: e.target.value })}
+              onChange={(next) => patch({ to: next })}
             />
           </label>
         </FilterGroup>
@@ -336,13 +341,41 @@ function OperationsTab() {
   );
 }
 
+const TABS = ["auth", "operations"] as const;
+type AuditTab = (typeof TABS)[number];
+
 function AuditScreen() {
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("tab");
+  // The Assistant's log was a tab here; it is a page of its own now. Old
+  // links keep their filters.
+  if (asked === "assistant") {
+    const rest = new URLSearchParams(params);
+    rest.delete("tab");
+    const search = rest.toString();
+    return (
+      <Navigate
+        replace
+        to={`/assistant/activity${search === "" ? "" : `?${search}`}`}
+      />
+    );
+  }
+  const tab: AuditTab = TABS.includes(asked as AuditTab)
+    ? (asked as AuditTab)
+    : "auth";
   return (
     <section>
-      <PageHeader
-        title="Audit log"
-      />
-      <Tabs defaultValue="auth" variant="underline">
+      <PageHeader title="Audit log" />
+      <Tabs
+        value={tab}
+        variant="underline"
+        onValueChange={(next) => {
+          // Each tab has its own filters; they do not carry over.
+          setParams(next === "auth" ? {} : { tab: String(next) }, {
+            replace: true,
+          });
+        }}
+      >
         <TabsList>
           <TabsTab value="auth">Sign-in &amp; access</TabsTab>
           <TabsTab value="operations">Operations (demo data)</TabsTab>

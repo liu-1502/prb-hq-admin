@@ -24,6 +24,7 @@ import {
 import { StatusBadge } from "~/components/ui/badge";
 import { RowAction } from "~/components/row-action";
 import { Button } from "~/components/ui/button";
+import { SetupSegmented } from "~/components/setup";
 import { Checkbox } from "~/components/ui/checkbox";
 import {
   Dialog,
@@ -65,6 +66,8 @@ type Draft = {
   countedAtClose: boolean;
   opensDrawer: boolean;
   rounds: boolean;
+  placement: "front" | "more";
+  referenceRequired: boolean;
   sort: string;
 };
 
@@ -75,6 +78,8 @@ function toDraft(method: TenderMethod | null): Draft {
     countedAtClose: method?.countedAtClose ?? false,
     opensDrawer: method?.opensDrawer ?? false,
     rounds: method?.rounds ?? false,
+    placement: method?.placement ?? "front",
+    referenceRequired: method?.referenceRequired ?? false,
     sort: method === null ? "" : String(method.sort),
   };
 }
@@ -183,6 +188,34 @@ function TenderForm({
                 />
               )}
             </Field>
+            {/* PRD NR-51: where the till shows it, and whether the cashier
+                must type the terminal's reference (T-051). */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold text-ink">
+                Shown on the payment screen
+              </span>
+              <SetupSegmented
+                label="Shown on the payment screen"
+                value={draft.placement}
+                options={[
+                  { value: "front", label: "Up front" },
+                  { value: "more", label: "Under More" },
+                ]}
+                onChange={(next) => update({ placement: next })}
+              />
+              <p className="text-xs text-ink-muted">
+                Keep the ones paid most often up front; the rest wait under
+                More.
+              </p>
+            </div>
+            <label className="flex items-center gap-2 text-sm text-ink">
+              <Checkbox
+                checked={draft.referenceRequired}
+                onCheckedChange={(next) => update({ referenceRequired: next })}
+              />{" "}
+              Needs a reference (the terminal&rsquo;s approval or transaction
+              number)
+            </label>
             <label className="flex items-center gap-2 text-sm text-ink">
               <Checkbox
                 checked={draft.countedAtClose}
@@ -274,6 +307,8 @@ function TendersScreen() {
             <TableRow>
               <TableHead>Tender</TableHead>
               <TableHead>Kind</TableHead>
+              <TableHead>Shown</TableHead>
+              <TableHead>Reference</TableHead>
               <TableHead>At the close</TableHead>
               <TableHead>Status</TableHead>
               <TableHead align="right">Sort</TableHead>
@@ -292,6 +327,16 @@ function TendersScreen() {
                   {method.name}
                 </TableCell>
                 <TableCell emphasis="quiet">{KIND_LABEL[method.kind]}</TableCell>
+                <TableCell>
+                  {method.placement === "front" ? "Up front" : "Under More"}
+                </TableCell>
+                <TableCell>
+                  {method.referenceRequired ? (
+                    "Required"
+                  ) : (
+                    <span className="text-ink-muted">—</span>
+                  )}
+                </TableCell>
                 <TableCell>
                   <div className="flex flex-wrap gap-1">
                     {method.countedAtClose && (

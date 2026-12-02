@@ -1,5 +1,6 @@
 import { useSearchParams } from "react-router";
 import type { Route } from "./+types/history";
+import { DatePicker } from "~/components/ui/date-picker";
 
 import { FilterBar, FilterGroup } from "~/components/filter-bar";
 import {
@@ -18,7 +19,6 @@ import {
 } from "~/components/table";
 import { StatusBadge, type BadgeVariant } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
-import { Input } from "~/components/ui/input";
 import { Select } from "~/components/ui/select";
 import {
   formatCount,
@@ -198,24 +198,28 @@ export default function History() {
             />
             <FilterGroup>
               <label className="flex items-center gap-2 text-sm text-ink-secondary">
-                <Input
-                  type="date"
+                <DatePicker
+                  placeholder="From"
                   aria-label="From"
                   className="w-40"
                   value={filters.from}
+                  rangeStart={filters.from}
+                  rangeEnd={filters.to}
                   max={filters.to || undefined}
-                  onChange={(e) => patch({ from: e.target.value })}
+                  onChange={(next) => patch({ from: next })}
                 />
               </label>
               <label className="flex items-center gap-2 text-sm text-ink-secondary">
                 To
-                <Input
-                  type="date"
+                <DatePicker
+                  placeholder="Any date"
                   aria-label="To"
                   className="w-40"
                   value={filters.to}
+                  rangeStart={filters.from}
+                  rangeEnd={filters.to}
                   min={filters.from || undefined}
-                  onChange={(e) => patch({ to: e.target.value })}
+                  onChange={(next) => patch({ to: next })}
                 />
               </label>
             </FilterGroup>

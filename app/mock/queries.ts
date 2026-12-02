@@ -14,10 +14,22 @@ export function useMe() {
   });
 }
 
+/**
+ * A hub that reports in the fixtures keeps reporting: its last report is
+ * "a few seconds ago" at every read, as a live hub's is (every 10s, NR-03).
+ */
+function withLiveHub<T extends { hubEnrolledAt: string | null; hubLastReportAt: string | null }>(
+  outlet: T,
+): T {
+  return outlet.hubEnrolledAt !== null && outlet.hubLastReportAt !== null
+    ? { ...outlet, hubLastReportAt: new Date(Date.now() - 6_000).toISOString() }
+    : outlet;
+}
+
 export function useOutlets() {
   return useQuery({
     queryKey: ["outlets"],
-    queryFn: () => resolve(data.outlets, []),
+    queryFn: () => resolve(data.outlets.map(withLiveHub), []),
     ...LIVE,
   });
 }
@@ -25,7 +37,10 @@ export function useOutlets() {
 export function useOutlet(id: string) {
   return useQuery({
     queryKey: ["outlets", id],
-    queryFn: () => resolve(data.outlets.find((o) => o.id === id) ?? null, null),
+    queryFn: () => {
+      const outlet = data.outlets.find((o) => o.id === id);
+      return resolve(outlet === undefined ? null : withLiveHub(outlet), null);
+    },
     ...LIVE,
   });
 }
@@ -42,9 +57,143 @@ export function useTills(outletId: string) {
 export function useCategories() {
   return useQuery({
     queryKey: ["categories"],
-    queryFn: () => resolve(data.categories, []),
+    // In till order: lowest sort first, ties as they were added.
+    queryFn: () =>
+      resolve(
+        [...data.categories].sort((a, b) => a.sort - b.sort),
+        [],
+      ),
     ...LIVE,
   });
+}
+
+/*
+ * DEMO ONLY: the mock keeps what the Categories tab saves in memory, so a new
+ * or edited category shows in the list (and in the dish form) until the page
+ * is reloaded. The real console sends these to the API.
+ */
+export function saveCategory(input: {
+  id: string | null;
+  name: string;
+  sort: number;
+}): void {
+  const found = data.categories.find((c) => c.id === input.id);
+  if (found !== undefined) {
+    found.name = input.name;
+    found.sort = input.sort;
+  } else
+    data.categories.push({
+      id: `c-${Date.now().toString(36)}`,
+      name: input.name,
+      sort: input.sort,
+      archived: false,
+    });
+}
+
+export function archiveCategory(id: string): void {
+  const found = data.categories.find((c) => c.id === id);
+  if (found !== undefined) found.archived = true;
+}
+
+/** DEMO ONLY, as `saveCategory`: a dish from the New / Edit dish form. */
+export function saveDish(input: {
+  id: string | null;
+  code: string;
+  name: string;
+  categoryId: string;
+  prices: Partial<Record<"dine_in" | "takeaway", string>>;
+  sort: number;
+  imageUrl?: string;
+}): string {
+  const now = new Date().toISOString();
+  const found = data.dishes.find((d) => d.id === input.id);
+  if (found !== undefined) {
+    found.name = input.name;
+    found.categoryId = input.categoryId;
+    found.prices = input.prices;
+    found.sort = input.sort;
+    if (input.imageUrl !== undefined) found.imageUrl = input.imageUrl;
+    found.updatedAt = now;
+    return found.id;
+  }
+  const id = `d-${Date.now().toString(36)}`;
+  data.dishes.push({
+    id,
+    code: input.code,
+    name: input.name,
+    categoryId: input.categoryId,
+    prices: input.prices,
+    sort: input.sort,
+    groupIds: [],
+    archived: false,
+    imageUrl: input.imageUrl ?? null,
+    updatedAt: now,
+    plateCost: "0.00",
+    recipe: [],
+    recipeVersion: 0,
+    recipeSavedAt: now,
+  });
+  return id;
+}
+
+export function archiveDish(id: string): void {
+  const found = data.dishes.find((d) => d.id === id);
+  if (found !== undefined) found.archived = true;
+}
+
+/** DEMO ONLY, as `saveCategory`: a group from the modifier group form. */
+export function saveModifierGroup(input: {
+  id: string | null;
+  name: string;
+  minPicks: number;
+  maxPicks: number;
+  sort: number;
+  options: {
+    id: string | null;
+    label: string;
+    priceDeltas: Partial<Record<"dine_in" | "takeaway", string>>;
+    isDefault: boolean;
+    showOnTicket: boolean;
+  }[];
+}): void {
+  const found = data.modifierGroups.find((g) => g.id === input.id);
+  const before = new Map((found?.options ?? []).map((o) => [o.id, o]));
+  const options = input.options.map((o, index) => {
+    const kept = o.id === null ? undefined : before.get(o.id);
+    return {
+      // Keeps what the form does not edit (extra cost, recipe).
+      extraCost: "0.00",
+      recipe: [],
+      ...kept,
+      id: o.id ?? `o-${Date.now().toString(36)}-${index}`,
+      label: o.label,
+      priceDeltas: o.priceDeltas,
+      isDefault: o.isDefault,
+      showOnTicket: o.showOnTicket,
+      sort: index + 1,
+    };
+  });
+  if (found !== undefined) {
+    found.name = input.name;
+    found.minPicks = input.minPicks;
+    found.maxPicks = input.maxPicks;
+    found.sort = input.sort;
+    found.options = options;
+  } else
+    data.modifierGroups.push({
+      id: `g-${Date.now().toString(36)}`,
+      name: input.name,
+      minPicks: input.minPicks,
+      maxPicks: input.maxPicks,
+      sort: input.sort,
+      options,
+      archived: false,
+    });
+}
+
+export function archiveModifierGroup(id: string): void {
+  const found = data.modifierGroups.find((g) => g.id === id);
+  if (found !== undefined) found.archived = true;
 }
 
 export function useDishes() {
@@ -73,6 +222,11 @@ export type PlateCost = {
   missingCosts: string[];
 };
 
+/** Food cost bands on the Menu: up to 30% fine, up to 35% watch, above high. */
+export function foodCostBand(pct: number): "ok" | "warn" | "high" {
+  return pct <= 0.3 ? "ok" : pct <= 0.35 ? "warn" : "high";
+}
+
 function plateCostOf(dish: (typeof data.dishes)[number]): PlateCost {
   const price = dish.prices.dine_in ?? null;
   if (dish.recipe.length === 0)
@@ -86,8 +240,7 @@ function plateCostOf(dish: (typeof data.dishes)[number]): PlateCost {
     };
   const plate = Number(dish.plateCost);
   const pct = price === null ? null : plate / Number(price);
-  const band =
-    pct === null ? null : pct <= 0.3 ? "ok" : pct <= 0.35 ? "warn" : "high";
+  const band = pct === null ? null : foodCostBand(pct);
   return {
     plateCost: dish.plateCost,
     price,
@@ -295,8 +448,13 @@ export function useAssistantActivity(filters: {
   return useQuery({
     queryKey: ["assistant-activity", filters],
     queryFn: () => {
-      const rows = data.assistantActivity.filter((a) => {
-        if (a.outletId !== filters.outletId) return false;
+      const rows = [...data.assistantActivity]
+        // Newest first, whatever order they were written in.
+        .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+        .filter((a) => {
+        // "hq" is the HQ console's own log: rows that belong to no outlet.
+        const source = filters.outletId === "hq" ? null : filters.outletId;
+        if (a.outletId !== source) return false;
         const day = a.at.slice(0, 10);
         if (filters.from !== "" && day < filters.from) return false;
         if (filters.to !== "" && day > filters.to) return false;
