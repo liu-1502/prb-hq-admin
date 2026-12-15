@@ -68,14 +68,7 @@ export type FloorTable = {
 
 /** Anything in the room that is not a table: the counter, a wall, a door. */
 export type FloorMarkKind =
-  | "cashier"
-  | "bar"
-  | "kitchen"
-  | "door"
-  | "stairs"
-  | "wc"
-  | "wall"
-  | "other";
+  "cashier" | "bar" | "kitchen" | "door" | "stairs" | "wc" | "wall" | "other";
 
 export type FloorMark = {
   id: string;
@@ -210,7 +203,98 @@ export type StockTotals = {
 
 export type Tender = "cash" | "card" | "ewallet" | "qr";
 
-export type TenderLine = { tender: Tender; orders: number; amount: string };
+/**
+ * One tender's share of a shift. `amount` is what was taken; refunds go back
+ * to the tender they were paid with (T-054), so Net = amount − refunded.
+ * `payments` is set when it differs from `orders` (a bill split across
+ * several payments of the same tender).
+ */
+export type TenderLine = {
+  tender: Tender;
+  orders: number;
+  amount: string;
+  payments?: number;
+  refunds?: number;
+  refunded?: string;
+};
+
+/**
+ * A close the till cancelled by reopening the shift. Each reopen keeps the
+ * close it undid, so HQ can see what was counted before and why it reopened.
+ */
+export type CloseReopen = {
+  at: string;
+  byName: string;
+  reason: string;
+  /** What the drawer held when the shift was reopened. */
+  cashInDrawer: string;
+  cancelled: {
+    closedAt: string;
+    expected: string;
+    counted: string;
+    overShort: string;
+    reason: string | null;
+    /** A balanced close needed no review; one with a difference had none yet. */
+    review: "auto_cleared" | "not_reviewed";
+  };
+};
+
+/** One order in a shift, as the close's Orders tab lists it. */
+export type CloseOrder = {
+  number: string;
+  channel: "dine_in" | "takeaway";
+  table: string | null;
+  status: "paid" | "open" | "cancelled";
+  /** Paid, but the table is still seated (closed later by staff or the shift close). */
+  tableOpen: boolean;
+  tender: Tender | null;
+  /** This shift's payments only. */
+  amount: string;
+  refunded: string | null;
+};
+
+export type CloseSales = {
+  paidOrders: number;
+  sales: string;
+  averageOrder: string;
+  cancelled: number;
+  leftOpen: number;
+  subtotal: string;
+  service: string;
+  sst: string;
+  rounding: string;
+  channels: {
+    channel: "dine_in" | "takeaway";
+    orders: number;
+    amount: string;
+  }[];
+  voids: {
+    at: string;
+    item: string;
+    qty: number;
+    reason: string;
+    byName: string;
+  }[];
+  topItems: { name: string; qty: number; net: string }[];
+};
+
+/** Outlet stock across the shift (stock is counted per outlet, not per till). */
+export type CloseStockLine = {
+  stockItemId: string;
+  name: string;
+  unit: string;
+  atOpen: string;
+  sold: string;
+  /** Other tills, receipts, counts and sales synced after the close. */
+  other: string;
+  atClose: string;
+};
+
+export type CloseDetail = {
+  orders: CloseOrder[];
+  sales: CloseSales;
+  stock: CloseStockLine[];
+};
 
 /**
  * The list HQ configures for the tills (PRD §1, §4: "HQ owns … tenders",
@@ -259,8 +343,9 @@ export type RegisterClose = {
   reviewedByName: string | null;
   reviewNote: string | null;
   tenders: TenderLine[];
+  /** Earlier closes of this shift that a reopen cancelled, oldest first. */
+  reopens: CloseReopen[];
 };
-
 
 export type SynonymTarget = { id: string; name: string };
 
@@ -298,12 +383,7 @@ export type AssistantActivity = {
 };
 
 export type ProposalState =
-  | "pending"
-  | "applied"
-  | "pending_hq"
-  | "cancelled"
-  | "expired"
-  | "undone";
+  "pending" | "applied" | "pending_hq" | "cancelled" | "expired" | "undone";
 
 export type ClarifyState = "pending" | "answered" | "expired";
 
@@ -419,6 +499,58 @@ export type OperationEvent = {
   reference: string;
 };
 
+/** One line of a document's effect on stock. */
+export type StockDocumentLine = {
+  stockItemId: string;
+  name: string;
+  unit: string;
+  delta: string;
+  /** The balance on each side of the line. Null where the mock has no
+      ledger line behind it (an order read from a register close). On a
+      stock count these are what the book said and what was counted. */
+  balanceBefore: string | null;
+  balanceAfter: string | null;
+  /** Logged for the waste figures without moving the balance (NR-74). */
+  alreadyDeducted: boolean;
+};
+
+/** One thing a document did: a dish it sold, a refund, the delivery itself. */
+export type StockDocumentPart = {
+  /** "dish": a dish of the order, with its plates. "event": a refund or
+      void after it. "lines": a receipt or correction, which has no dishes. */
+  kind: "dish" | "event" | "lines";
+  title: string;
+  qty: number | null;
+  note: string | null;
+  at: string | null;
+  actorName: string | null;
+  lines: StockDocumentLine[];
+};
+
+/**
+ * Everything one document did to stock: an order (what each dish took, and
+ * what a refund or void did after), a goods receipt, or a correction.
+ * Read-only; the lines are the ledger's.
+ */
+export type StockDocument = {
+  reference: string;
+  kind: "order" | "receipt" | "count" | "adjust" | "writeoff";
+  outletId: string;
+  at: string | null;
+  actorName: string | null;
+  reason: string | null;
+  order: {
+    channel: "dine_in" | "takeaway" | null;
+    table: string | null;
+    status: "paid" | "open" | "cancelled";
+    /** Opened from a register close: that shift, which dates the order. */
+    shift: "open" | "closed" | null;
+  } | null;
+  parts: StockDocumentPart[];
+};
+
+/** The four stock changes of PRD 7.5, plus the sale. An opening balance
+    (T-063) is a count: HQ loads PRB's counted figures. */
 export type LedgerKind = "sale" | "receipt" | "count" | "adjust" | "writeoff";
 
 export type LedgerLine = {
@@ -429,6 +561,8 @@ export type LedgerLine = {
   unit: string;
   kind: LedgerKind | null;
   delta: string;
+  /** Stock lines are append-only and keep both balances (PRD, Audit). */
+  balanceBefore: string;
   balanceAfter: string;
   sourceType: "order_line" | "order" | "goods_receipt" | "correction" | null;
   sourceId: string | null;
@@ -437,6 +571,13 @@ export type LedgerLine = {
   correctionNo: string | null;
   reason: string | null;
   reversesCorrectionNo: string | null;
+  /** Refund of a dish that was made (till v2, NR-74): logged as a write-off
+      for the waste figures, but the stock was already deducted at the sale,
+      so the balance does not move. */
+  alreadyDeducted: boolean;
+  /** The correction that undid this one (PRD 7.5), so a reader of this line
+      alone knows it no longer stands. */
+  undoneByCorrectionNo: string | null;
 };
 
 export type OpeningBalance = {

@@ -1,13 +1,18 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
-import { DatePicker } from "~/components/ui/date-picker";
+import {
+  DateRangeFilter,
+  dateChoiceOf,
+  dateOptions,
+  presetRange,
+} from "~/components/date-range-filter";
 import { AiStar } from "~/components/ai-sparkle";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { ConfirmDialog } from "~/components/confirm-dialog";
 
-import { FilterBar, FilterGroup } from "~/components/filter-bar";
+import { FilterBar } from "~/components/filter-bar";
 import { EmptyState, ErrorState, LoadingRows } from "~/components/states";
 import {
   Table,
@@ -207,8 +212,7 @@ function quantity(value: string, unit: string, signed = false) {
  * under 1 kg reads in grams (0.04 kg → 40 g); otherwise in its own unit.
  */
 function quantities(values: string[], unit: string) {
-  const grams =
-    unit === "kg" && values.every((v) => Math.abs(Number(v)) < 1);
+  const grams = unit === "kg" && values.every((v) => Math.abs(Number(v)) < 1);
   return (value: string, signed = false) =>
     grams
       ? `${formatNumber(Math.round(Number(value) * 10000) / 10, { maximumFractionDigits: 1, signed })} g`
@@ -282,7 +286,9 @@ function ProposalCard({
   const line = message.recipeLine;
   const op = message.recipeOp;
   const qty =
-    line === undefined ? null : quantities([line.before, line.after], line.unit);
+    line === undefined
+      ? null
+      : quantities([line.before, line.after], line.unit);
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2.5 rounded-[4px_16px_16px_16px] border border-line-hair bg-surface p-3.5 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -304,7 +310,9 @@ function ProposalCard({
             to={formatMoney(message.priceTo ?? null)}
             diff={
               message.priceFrom != null && message.priceTo != null
-                ? signedMoney(Number(message.priceTo) - Number(message.priceFrom))
+                ? signedMoney(
+                    Number(message.priceTo) - Number(message.priceFrom),
+                  )
                 : undefined
             }
           />
@@ -540,9 +548,7 @@ function TurnView({
         : (DECLINE[message.declineKind] ??
           message.declineKind.replaceAll("_", " "));
     const picked =
-      message.type === "clarify"
-        ? (next?.messages[0]?.content ?? null)
-        : null;
+      message.type === "clarify" ? (next?.messages[0]?.content ?? null) : null;
     items.push(
       <div key={message.id} className="flex items-start gap-2">
         <BotAvatar />
@@ -659,9 +665,8 @@ function ConversationDialog({
           <DialogTitle>Conversation</DialogTitle>
           {data !== null && (
             <DialogDescription>
-              {data.userName} ·{" "}
-              {data.surface === "hq" ? "HQ console" : "Till"} ·{" "}
-              {formatDate(data.businessDate)}
+              {data.userName} · {data.surface === "hq" ? "HQ console" : "Till"}{" "}
+              · {formatDate(data.businessDate)}
               {data.surface === "till" && (
                 // Only the till's chat may carry a customer's details.
                 <>
@@ -831,36 +836,25 @@ export function AssistantActivityLog() {
             ...outlets.map((o) => ({ value: o.id, label: o.name })),
           ]}
         />
-        <FilterGroup>
-          <label className="flex items-center gap-2 text-sm text-ink-secondary">
-            <DatePicker
-              clearable={false}
-              placeholder="From"
-              aria-label="From"
-              className="w-40"
-              value={from}
-              rangeStart={from}
-              rangeEnd={to}
-              max={to}
-              onChange={(next) => patch({ from: next })}
-            />
-          </label>
-          <label className="flex items-center gap-2 text-sm text-ink-secondary">
-            To
-            <DatePicker
-              clearable={false}
-              placeholder="Any date"
-              aria-label="To"
-              className="w-40"
-              value={to}
-              rangeStart={from}
-              rangeEnd={to}
-              min={from}
-              max={todayDay}
-              onChange={(next) => patch({ to: next })}
-            />
-          </label>
-        </FilterGroup>
+        <DateRangeFilter
+          className="w-56"
+          required
+          max={todayDay}
+          choice={dateChoiceOf(from, to, todayDay)}
+          options={dateOptions(false)}
+          // Last 7 days is the default: no days in the link.
+          onPick={(next) =>
+            patch(
+              next === "7d"
+                ? { from: "", to: "" }
+                : presetRange(next, todayDay),
+            )
+          }
+          from={from}
+          to={to}
+          onFrom={(next) => patch({ from: next })}
+          onTo={(next) => patch({ to: next })}
+        />
         <Select
           label="Person"
           className="w-52"

@@ -76,6 +76,12 @@ function today(): string {
   return dayKey.format(new Date());
 }
 
+/** An ISO day ("2026-12-13") `offset` days from today, Malaysia time. */
+export function dayFromToday(offset: number): string {
+  const [y, m, d] = today().split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + offset)).toISOString().slice(0, 10);
+}
+
 /**
  * A date field: shows the day as the tables do ("3 Dec 2026") and opens the
  * DS calendar under it. The value is an ISO day ("2026-12-03") or "" for none,
@@ -342,8 +348,7 @@ function Calendar({
             {days.slice(week * 7, week * 7 + 7).map((d, col) => {
               const key = iso(d);
               const isSelected = key === value;
-              const isEnd =
-                ranged && (key === rangeStart || key === rangeEnd);
+              const isEnd = ranged && (key === rangeStart || key === rangeEnd);
               const inside = ranged && d > from! && d < to!;
               const isToday = key === now;
               const disabled = off(d);

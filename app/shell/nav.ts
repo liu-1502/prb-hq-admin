@@ -50,7 +50,7 @@ export const NAV: NavSection[] = [
     label: "Review",
     items: [
       { to: "/closes", label: "Register closes", icon: BanknoteIcon, end: false, permission: "review_register_closes", live: true },
-      { to: "/stock", label: "Stock", icon: BoxesIcon, end: false, permission: null, live: true },
+      { to: "/stock", label: "Stock levels", icon: BoxesIcon, end: false, permission: null, live: true },
       // What was typed to the assistant, at HQ and at the outlets, and what
       // came of it; HQ undoes its own changes here. Also opened from the
       // Activity button on the Assistant panel.
@@ -78,7 +78,8 @@ export const NAV: NavSection[] = [
     // Set up once per outlet, then rarely touched.
     label: "Outlets",
     items: [
-      // Devices, for what is set up inside each outlet: its tills and its hub.
+      // Devices, for what is set up inside each outlet: its hub. Tills are
+      // paired on the till itself (technician setup, PRD NR-06).
       // A shop front read as running the business; a cog as general settings.
       { to: "/outlets", label: "Outlets", icon: MonitorSmartphoneIcon, end: false, permission: null, live: true },
       // A room with walls — the till draws its Floor plan entry with this same shape.

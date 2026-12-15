@@ -794,6 +794,7 @@ function DishesTab({
           value={search}
           onChange={(next) => reset(() => setSearch(next))}
           placeholder="Search name or code"
+          minWidth="25rem"
         />
         <Select
           label="Category"
@@ -2040,7 +2041,7 @@ function ImportDialog({
             Columns: <code className="font-mono">{TEMPLATES[kind]}</code>.{" "}
             <button
               type="button"
-              className="font-medium text-accent-700 hover:underline"
+              className="font-medium text-accent-700 underline underline-offset-2"
               onClick={() => downloadTemplate(kind)}
             >
               Download a template

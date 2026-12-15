@@ -14,7 +14,7 @@ export default function Missing() {
       action={
         <Link
           to="/outlets"
-          className="text-sm font-medium text-accent-700 hover:underline"
+          className="text-sm font-medium text-accent-700 underline underline-offset-2"
         >
           Go to outlets
         </Link>

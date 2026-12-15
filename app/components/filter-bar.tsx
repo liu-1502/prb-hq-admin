@@ -1,17 +1,11 @@
 import { Children } from "react";
-import { cn } from "~/lib/cn";
-import {
-  SearchIcon,
-} from "lucide-react";
+import { SearchIcon } from "lucide-react";
 import { Input, InputGroup, InputPrefix } from "~/components/ui/input";
 
 /**
- * The filters over a list. Two filters side by side are set apart by a short
- * light-grey rule; the rule is drawn on the left of the second, so it never
- * hangs at the end of a line when the bar wraps, and a line's first filter
- * loses it to the clip. An action pushed to the end (`ml-auto`, "New dish")
- * gets no rule: it is not a filter, and a rule before a lone filter's button
- * reads as a stray mark. On a phone, where they stack, no rule.
+ * The filters over a list, 12px apart with no rule between them: the fields
+ * draw their own borders, and a rule between two dropdowns read as clutter.
+ * An action pushed to the end (`ml-auto`, "New dish") sits on the right.
  */
 export function FilterBar({ children }: { children: React.ReactNode }) {
   const items = Children.toArray(children);
@@ -21,11 +15,7 @@ export function FilterBar({ children }: { children: React.ReactNode }) {
       {items.map((item, index) => (
         <div
           key={index}
-          className={cn(
-            "relative flex items-center has-[>.ml-auto]:ml-auto",
-            index > 0 &&
-              "before:absolute before:top-1/2 before:-left-[6.5px] before:h-6 before:w-px before:-translate-y-1/2 before:bg-line-hair has-[>.ml-auto]:before:hidden max-sm:before:hidden",
-          )}
+          className="relative flex items-center has-[>.ml-auto]:ml-auto"
         >
           {item}
         </div>
@@ -43,10 +33,13 @@ export function SearchInput({
   value,
   onChange,
   placeholder,
+  minWidth = "16rem",
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
+  /** Narrower on a crowded bar; the placeholder is still never cut. */
+  minWidth?: string;
 }) {
   return (
     // At least 256px, and wide enough for its placeholder after the
@@ -55,7 +48,7 @@ export function SearchInput({
     <InputGroup
       className="max-w-full text-sm"
       style={{
-        width: `max(16rem, calc(${placeholder.length}ch + 4.5rem + 2px))`,
+        width: `max(${minWidth}, calc(${placeholder.length}ch + 4.5rem + 2px))`,
       }}
     >
       <InputPrefix>

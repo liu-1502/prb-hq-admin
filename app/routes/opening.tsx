@@ -708,7 +708,7 @@ function OpeningScreen() {
       <PageHeader
         parent={{
               to: outlet === null ? "/stock" : `/stock?outlet=${outlet.id}`,
-              label: "Stock",
+              label: "Stock levels",
             }}
         title="Load counted stock"
         description="Enter counts, check them, then load them as balances."

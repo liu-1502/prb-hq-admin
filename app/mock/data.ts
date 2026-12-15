@@ -377,6 +377,8 @@ export const stockItems: StockItem[] = [
   item("s-lime", "Calamansi lime", "ingredient", "pcs", "50", "0.40", 2),
   item("s-cendol", "Cendol jelly", "ingredient", "kg", "2", "8.00", 1),
   item("s-chicken", "Chicken thigh", "ingredient", "kg", "15", "12.50", 11),
+  // A long name, to show how tables and filters hold one.
+  item("s-chicken-boneless", "Chicken thigh, boneless and skinless (frozen, 2 kg pack)", "ingredient", "kg", "8", "14.50", 0),
   item("s-coconut", "Coconut milk", "ingredient", "kg", "10", "6.50", 3),
   item("s-condensed", "Condensed milk", "ingredient", "kg", "5", "9.00", 2),
   item("s-cucumber", "Cucumber", "ingredient", "kg", "5", "4.00", 3),
@@ -422,10 +424,19 @@ for (const item of stockItems) {
 
 /** On-hand per outlet. E2E-TEST is the one the console opens on. */
 const E2E_ON_HAND: Record<string, string> = {
-  "s-e2e-a-breast": "1", "s-e2e-a-leg": "4.3", "s-e2e-a-prawn": "2",
+  "s-e2e-a-breast": "2", "s-e2e-a-leg": "4.3", "s-e2e-a-prawn": "2",
   "s-e2e-a-rice": "9.4", "s-e2e-a-sambal": "12",
   "s-e2e-b-breast": "1", "s-e2e-b-leg": "4.3", "s-e2e-b-prawn": "2",
   "s-e2e-b-rice": "9.4", "s-e2e-b-sambal": "12",
+};
+
+/** PRB Pilot: Jasmine rice carries the demo story in the stock ledger. */
+const PILOT_ON_HAND: Record<string, string> = {
+  "s-rice": "36", "s-chicken-boneless": "16", "s-sambal": "3.5",
+  "s-sugar": "17", "s-prawn": "0",
+  // Delivered on GR-0106.
+  "s-takeaway-box": "600", "s-takeaway-bag": "800", "s-napkin": "1000",
+  "s-dishwash": "6",
 };
 
 /** Open tables still owe these quantities, so they are not free to sell. */
@@ -450,7 +461,12 @@ export function stockLinesFor(outletId: string): StockLine[] {
   return stockItems
     .filter((s) => !s.archived)
     .map((s) => {
-      const onHand = outletId === "o-e2e-test" ? (E2E_ON_HAND[s.id] ?? "0") : "0";
+      const onHand =
+        outletId === "o-e2e-test"
+          ? (E2E_ON_HAND[s.id] ?? "0")
+          : outletId === "o-prb-pilot"
+            ? (PILOT_ON_HAND[s.id] ?? "0")
+            : "0";
       const n = Number(onHand);
       const reserved = RESERVED[s.id] ?? "0";
       const low = Number(s.lowThreshold);
@@ -486,6 +502,7 @@ function openShift(
     cashSales: null, cashRefunds: null, cashExpected: null, cashCounted: null,
     overShort: null, reason: null, expectedMismatch: false, review: null,
     reviewedAt: null, reviewedByName: null, reviewNote: null, tenders: [],
+    reopens: [],
   };
 }
 
@@ -508,9 +525,21 @@ export const registerCloses: RegisterClose[] = [
     reason: "Tip left in drawer", expectedMismatch: false,
     review: "pending_review", reviewedAt: null, reviewedByName: null, reviewNote: null,
     tenders: [
-      { tender: "cash", orders: 61, amount: "1702.50" },
-      { tender: "card", orders: 44, amount: "1388.90" },
-      { tender: "ewallet", orders: 18, amount: "402.10" },
+      { tender: "cash", orders: 61, amount: "1702.50", refunds: 2, refunded: "60.00" },
+      { tender: "card", orders: 44, amount: "1388.90", refunds: 1, refunded: "25.90" },
+      { tender: "ewallet", orders: 18, amount: "402.10", refunds: 0, refunded: "0.00" },
+    ],
+    // Closed short, reopened when the manager found the cash, closed over.
+    reopens: [
+      {
+        at: "2026-11-25T15:04:00+08:00", byName: "Nam Nhu Nhoc",
+        reason: "Found cash in the tip jar after the count", cashInDrawer: "1830.50",
+        cancelled: {
+          closedAt: "2026-11-25T14:58:00+08:00", expected: "1842.50",
+          counted: "1830.50", overShort: "-12.00", reason: "Short, will recount",
+          review: "not_reviewed",
+        },
+      },
     ],
   },
   {
@@ -523,9 +552,30 @@ export const registerCloses: RegisterClose[] = [
     reason: "Recounted twice, still short", expectedMismatch: true,
     review: "pending_review", reviewedAt: null, reviewedByName: null, reviewNote: null,
     tenders: [
-      { tender: "cash", orders: 70, amount: "2110.00" },
-      { tender: "card", orders: 52, amount: "1744.00" },
-      { tender: "qr", orders: 9, amount: "188.40" },
+      { tender: "cash", orders: 70, amount: "2110.00", refunds: 1, refunded: "50.00" },
+      // Two bills were split across two cards each.
+      { tender: "card", orders: 52, amount: "1744.00", payments: 54, refunds: 0, refunded: "0.00" },
+      { tender: "qr", orders: 9, amount: "188.40", refunds: 0, refunded: "0.00" },
+    ],
+    reopens: [
+      {
+        at: "2026-11-24T22:48:00+08:00", byName: "E2E-0d891a Manager",
+        reason: "Counted in a hurry, recount", cashInDrawer: "2280.00",
+        cancelled: {
+          closedAt: "2026-11-24T22:40:00+08:00", expected: "2310.00",
+          counted: "2280.00", overShort: "-30.00", reason: null,
+          review: "not_reviewed",
+        },
+      },
+      {
+        at: "2026-11-24T23:00:00+08:00", byName: "E2E-0d891a Manager",
+        reason: "Recount with the manager", cashInDrawer: "2292.50",
+        cancelled: {
+          closedAt: "2026-11-24T22:55:00+08:00", expected: "2310.00",
+          counted: "2292.50", overShort: "-17.50", reason: "Still short",
+          review: "not_reviewed",
+        },
+      },
     ],
   },
   {
@@ -538,9 +588,10 @@ export const registerCloses: RegisterClose[] = [
     reason: null, expectedMismatch: false,
     review: "auto_cleared", reviewedAt: null, reviewedByName: null, reviewNote: null,
     tenders: [
-      { tender: "cash", orders: 48, amount: "1420.00" },
-      { tender: "card", orders: 31, amount: "980.20" },
+      { tender: "cash", orders: 48, amount: "1420.00", refunds: 0, refunded: "0.00" },
+      { tender: "card", orders: 31, amount: "980.20", refunds: 0, refunded: "0.00" },
     ],
+    reopens: [],
   },
   {
     id: "rc-12", outletId: "o-prb-pilot", tillId: "t-07", open: false, stale: false,
@@ -554,10 +605,11 @@ export const registerCloses: RegisterClose[] = [
     reviewedByName: "Nam Bui",
     reviewNote: "Checked with the manager: float topped up from petty cash.",
     tenders: [
-      { tender: "cash", orders: 55, amount: "1904.30" },
-      { tender: "card", orders: 40, amount: "1320.00" },
-      { tender: "ewallet", orders: 12, amount: "265.50" },
+      { tender: "cash", orders: 55, amount: "1904.30", refunds: 1, refunded: "50.00" },
+      { tender: "card", orders: 40, amount: "1320.00", refunds: 1, refunded: "18.40" },
+      { tender: "ewallet", orders: 12, amount: "265.50", refunds: 0, refunded: "0.00" },
     ],
+    reopens: [],
   },
 ];
 
@@ -691,6 +743,8 @@ export const staff: Staff[] = [
   { id: "u-e2e-b-manager", fullName: "E2E-b27e3d Manager", email: null, phone: null, employeeCode: "E2EB27E3DM", roles: [role("r-outlet-manager", "o-e2e-test")], status: "suspended", pinState: "set", hasHqLogin: false, expiresAt: null },
   { id: "u-e2e-b-operator", fullName: "E2E-b27e3d Operator", email: null, phone: null, employeeCode: "E2EB27E3DO", roles: [role("r-branch-operator", "o-e2e-test")], status: "suspended", pinState: "set", hasHqLogin: false, expiresAt: null },
   { id: "u-nam-bui", fullName: "Nam Bui", email: "nam@example.com", phone: null, employeeCode: "NA_123", roles: [role("r-hq-approver", null)], status: "active", pinState: "none", hasHqLogin: true, expiresAt: null },
+  { id: "u-aina", fullName: "Aina Zulkifli", email: null, phone: null, employeeCode: "AINA", roles: [role("r-cashier", "o-prb-pilot")], status: "active", pinState: "set", hasHqLogin: false, expiresAt: null },
+  { id: "u-farid", fullName: "Farid Hassan", email: null, phone: null, employeeCode: "FARID", roles: [role("r-outlet-manager", "o-prb-pilot")], status: "active", pinState: "set", hasHqLogin: false, expiresAt: null },
   { id: "u-nam-nhoc", fullName: "Nam Nhu Nhoc", email: null, phone: null, employeeCode: "NNN", roles: [role("r-supervisor", "o-prb-pilot"), role("r-supervisor", "o-e2e-test")], status: "active", pinState: "set", hasHqLogin: false, expiresAt: null },
 ];
 
@@ -837,6 +891,21 @@ export const operationEvents: OperationEvent[] = (
 
 /* ── Stock ledger ──────────────────────────────────────────────────── */
 
+/*
+ * The ledger was written with 13 Dec 2026 as "today". Stock history opens on
+ * Today, so the whole ledger moves by whole days to keep its last day on the
+ * real today (Malaysia time): same clock times, same order, same gaps.
+ */
+const LEDGER_DAY = Date.UTC(2026, 11, 13);
+const DAY_MS = 86_400_000;
+const MYT_MS = 8 * 3_600_000;
+const ledgerShift =
+  Math.round((Math.floor((Date.now() + MYT_MS) / DAY_MS) * DAY_MS - LEDGER_DAY) / DAY_MS) * DAY_MS;
+
+function shiftDay(at: string): string {
+  return new Date(Date.parse(at) + ledgerShift + MYT_MS).toISOString().slice(0, 19) + "+08:00";
+}
+
 function ledger(
   id: string,
   outletId: string,
@@ -848,6 +917,9 @@ function ledger(
   options: Partial<LedgerLine> = {},
 ): LedgerLine {
   const item = stockItems.find((s) => s.id === stockItemId);
+  // A refund of a made dish logs waste without moving stock (alreadyDeducted).
+  const moved = options.alreadyDeducted ? 0 : Number(delta);
+  const before = Number((Number(balanceAfter) - moved).toFixed(3));
   return {
     id,
     outletId,
@@ -856,33 +928,110 @@ function ledger(
     unit: item?.unit ?? "",
     kind,
     delta,
+    balanceBefore: String(before),
     balanceAfter,
     sourceType: null,
     sourceId: null,
     actorName: null,
-    at,
     correctionNo: null,
     reason: null,
     reversesCorrectionNo: null,
+    undoneByCorrectionNo: null,
+    alreadyDeducted: false,
     ...options,
+    at: shiftDay(at),
   };
 }
 
+/* Voids and refunds follow the till v2 (NR-74): a void of a dish that was
+   made deducts it as a write-off; a refund of a dish that was made logs a
+   write-off but moves nothing (deducted at the sale); a refund of a dish that
+   was not made puts its ingredients back as a restock. */
 export const ledgerLines: LedgerLine[] = [
+  /* Demo: the newest rows at PRB Pilot show each movement once, so the first
+     page tells which kinds exist; the mixed history follows. */
+  ledger("l-127", "o-prb-pilot", "s-rice", "2026-12-13T12:45:00+08:00", "sale", "0.15", "36", { sourceType: "order", sourceId: "PRB-10345", actorName: "Farid Hassan", reason: "Refund, not made" }),
+  ledger("l-126", "o-prb-pilot", "s-rice", "2026-12-13T12:40:00+08:00", "sale", "-0.15", "35.85", { sourceType: "order_line", sourceId: "PRB-10345" }),
+  ledger("l-125", "o-prb-pilot", "s-chicken-boneless", "2026-12-13T12:10:00+08:00", "receipt", "10", "16", { sourceType: "goods_receipt", sourceId: "GR-0105", actorName: "Farid Hassan", reason: "Received by Farid Hassan" }),
+  ledger("l-124", "o-prb-pilot", "s-sambal", "2026-12-13T11:40:00+08:00", "count", "-2.5", "3.5", { sourceType: "correction", correctionNo: "C-0040", actorName: "Nam Nhu Nhoc" }),
+  ledger("l-123", "o-prb-pilot", "s-sugar", "2026-12-13T11:15:00+08:00", "adjust", "5", "17", { sourceType: "correction", correctionNo: "C-0039", actorName: "Farid Hassan", reason: "Found an unopened bag in the dry store" }),
+  ledger("l-122", "o-prb-pilot", "s-prawn", "2026-12-13T10:50:00+08:00", "writeoff", "-4", "0", { sourceType: "correction", correctionNo: "C-0038", actorName: "Aina Zulkifli", reason: "Spoiled" }),
+  // One delivery, four items: the lines share a receipt number. Supplies and
+  // packaging are in no recipe, so the delivery blocks or frees no dish.
+  ledger("l-128", "o-prb-pilot", "s-takeaway-box", "2026-12-13T09:40:00+08:00", "receipt", "600", "600", { sourceType: "goods_receipt", sourceId: "GR-0106", actorName: "Aina Zulkifli", reason: "Received by Aina Zulkifli" }),
+  ledger("l-129", "o-prb-pilot", "s-takeaway-bag", "2026-12-13T09:40:00+08:00", "receipt", "800", "800", { sourceType: "goods_receipt", sourceId: "GR-0106", actorName: "Aina Zulkifli", reason: "Received by Aina Zulkifli" }),
+  ledger("l-130", "o-prb-pilot", "s-napkin", "2026-12-13T09:40:00+08:00", "receipt", "1000", "1000", { sourceType: "goods_receipt", sourceId: "GR-0106", actorName: "Aina Zulkifli", reason: "Received by Aina Zulkifli" }),
+  ledger("l-131", "o-prb-pilot", "s-dishwash", "2026-12-13T09:40:00+08:00", "receipt", "6", "6", { sourceType: "goods_receipt", sourceId: "GR-0106", actorName: "Aina Zulkifli", reason: "Received by Aina Zulkifli" }),
+  // One count, three ingredients: the lines share a correction number.
+  ledger("l-121", "o-prb-pilot", "s-chicken-boneless", "2026-12-13T08:30:00+08:00", "count", "6", "6", { sourceType: "correction", correctionNo: "C-0036", actorName: "Nam Nhu Nhoc" }),
+  ledger("l-119", "o-prb-pilot", "s-prawn", "2026-12-13T08:30:00+08:00", "count", "-0.5", "4", { sourceType: "correction", correctionNo: "C-0036", actorName: "Nam Nhu Nhoc" }),
+  ledger("l-120", "o-prb-pilot", "s-sugar", "2026-12-13T08:30:00+08:00", "count", "0", "12", { sourceType: "correction", correctionNo: "C-0036", actorName: "Nam Nhu Nhoc" }),
+  /* Demo: every kind of movement on Jasmine rice at PRB Pilot, 12–13 Dec,
+     balances chained from the count to today's 36 kg on hand. */
+  ledger("l-112", "o-prb-pilot", "s-rice", "2026-12-13T09:05:00+08:00", "adjust", "-0.4", "36", { sourceType: "correction", correctionNo: "C-0037", actorName: "Nam Nhu Nhoc", reason: "Spilled during prep" }),
+  ledger("l-111", "o-prb-pilot", "s-rice", "2026-12-12T21:35:00+08:00", "adjust", "1.5", "36.4", { sourceType: "correction", correctionNo: "C-0035", actorName: "Farid Hassan", reason: "Undo of C-0034", reversesCorrectionNo: "C-0034" }),
+  ledger("l-110", "o-prb-pilot", "s-rice", "2026-12-12T21:30:00+08:00", "writeoff", "-1.5", "34.9", { sourceType: "correction", correctionNo: "C-0034", actorName: "Aina Zulkifli", reason: "Spoiled" }),
+  ledger("l-109", "o-prb-pilot", "s-rice", "2026-12-12T14:20:00+08:00", "sale", "0.15", "36.4", { sourceType: "order", sourceId: "PRB-10312", actorName: "Nam Nhu Nhoc", reason: "Refund, not made" }),
+  ledger("l-108", "o-prb-pilot", "s-rice", "2026-12-12T14:00:00+08:00", "sale", "-0.15", "36.25", { sourceType: "order_line", sourceId: "PRB-10312" }),
+  ledger("l-107", "o-prb-pilot", "s-rice", "2026-12-12T13:30:00+08:00", "writeoff", "-0.2", "36.4", { sourceType: "order", sourceId: "PRB-10308", actorName: "Nam Nhu Nhoc", reason: "Refund, made", alreadyDeducted: true }),
+  ledger("l-106", "o-prb-pilot", "s-rice", "2026-12-12T13:15:00+08:00", "sale", "-0.2", "36.4", { sourceType: "order_line", sourceId: "PRB-10308" }),
+  ledger("l-105", "o-prb-pilot", "s-rice", "2026-12-12T12:40:00+08:00", "writeoff", "-0.15", "36.6", { sourceType: "order", sourceId: "PRB-10305", actorName: "Nam Nhu Nhoc", reason: "Void, made" }),
+  ledger("l-104", "o-prb-pilot", "s-rice", "2026-12-12T12:10:00+08:00", "sale", "-0.1", "36.75", { sourceType: "order_line", sourceId: "PRB-10301" }),
+  ledger("l-103", "o-prb-pilot", "s-rice", "2026-12-12T12:10:00+08:00", "sale", "-0.15", "36.85", { sourceType: "order_line", sourceId: "PRB-10301" }),
+  ledger("l-102", "o-prb-pilot", "s-rice", "2026-12-12T10:05:00+08:00", "receipt", "25", "37", { sourceType: "goods_receipt", sourceId: "GR-0104", actorName: "Nam Nhu Nhoc", reason: "Received by Nam Nhu Nhoc" }),
+  ledger("l-101", "o-prb-pilot", "s-rice", "2026-12-12T09:00:00+08:00", "count", "7.15", "12", { sourceType: "correction", correctionNo: "C-0033", actorName: "Nam Nhu Nhoc" }),
+  ledger("l-024", "o-e2e-test", "s-e2e-a-leg", "2026-12-01T10:15:00+08:00", "writeoff", "-0.2", "4.3", { sourceType: "order", sourceId: "E2E-00415", actorName: "E2E-0d891a Manager", reason: "Void, made" }),
+  ledger("l-023", "o-e2e-test", "s-e2e-a-rice", "2026-12-01T10:15:00+08:00", "writeoff", "-0.15", "9.4", { sourceType: "order", sourceId: "E2E-00415", actorName: "E2E-0d891a Manager", reason: "Void, made" }),
+  ledger("l-022", "o-e2e-test", "s-e2e-a-leg", "2026-12-01T09:40:00+08:00", "sale", "0.2", "4.5", { sourceType: "order", sourceId: "E2E-00412", actorName: "E2E-0d891a Manager", reason: "Refund, not made" }),
+  ledger("l-021", "o-e2e-test", "s-e2e-a-rice", "2026-12-01T09:40:00+08:00", "sale", "0.15", "9.55", { sourceType: "order", sourceId: "E2E-00412", actorName: "E2E-0d891a Manager", reason: "Refund, not made" }),
   ledger("l-020", "o-e2e-test", "s-e2e-a-leg", "2026-12-01T09:12:00+08:00", "sale", "-0.2", "4.3", { sourceType: "order_line", sourceId: "E2E-00412" }),
   ledger("l-019", "o-e2e-test", "s-e2e-a-rice", "2026-12-01T09:12:00+08:00", "sale", "-0.15", "9.4", { sourceType: "order_line", sourceId: "E2E-00412" }),
-  ledger("l-018", "o-e2e-test", "s-e2e-a-prawn", "2026-11-30T18:40:00+08:00", "count", "-0.5", "2", { sourceType: "correction", correctionNo: "C-0031", actorName: "E2E-0d891a Manager", reason: "Weekly count" }),
-  ledger("l-017", "o-e2e-test", "s-e2e-a-sambal", "2026-11-30T11:05:00+08:00", "receipt", "6", "12", { sourceType: "goods_receipt", sourceId: "GR-0098", actorName: "E2E-0d891a Manager" }),
-  ledger("l-016", "o-e2e-test", "s-e2e-a-breast", "2026-11-29T20:15:00+08:00", "writeoff", "-1", "1", { sourceType: "correction", correctionNo: "C-0030", actorName: "E2E-0d891a Manager", reason: "Spoiled after the fridge failed" }),
+  ledger("l-018", "o-e2e-test", "s-e2e-a-prawn", "2026-11-30T18:40:00+08:00", "count", "-0.5", "2", { sourceType: "correction", correctionNo: "C-0031", actorName: "E2E-0d891a Manager" }),
+  ledger("l-017", "o-e2e-test", "s-e2e-a-sambal", "2026-11-30T11:05:00+08:00", "receipt", "6", "12", { sourceType: "goods_receipt", sourceId: "GR-0098", actorName: "E2E-0d891a Manager", reason: "Received by Faiz" }),
+  ledger("l-016", "o-e2e-test", "s-e2e-a-breast", "2026-11-29T20:15:00+08:00", "writeoff", "-1", "1", { sourceType: "correction", correctionNo: "C-0030", actorName: "E2E-0d891a Manager", reason: "Spoiled" }),
   ledger("l-015", "o-e2e-test", "s-e2e-a-breast", "2026-11-29T20:20:00+08:00", "adjust", "1", "2", { sourceType: "correction", correctionNo: "C-0032", actorName: "Nam Bui", reason: "Undo of C-0030", reversesCorrectionNo: "C-0030" }),
-  ledger("l-014", "o-prb-pilot", "s-rice", "2026-11-28T13:40:00+08:00", "sale", "-0.15", "0", { sourceType: "order_line", sourceId: "PRB-10233" }),
+  ledger("l-026", "o-prb-pilot", "s-rice", "2026-11-28T14:10:00+08:00", "writeoff", "-0.15", "4.85", { sourceType: "order", sourceId: "PRB-10233", actorName: "Nam Bui", reason: "Refund, made", alreadyDeducted: true }),
+  ledger("l-025", "o-prb-pilot", "s-chicken", "2026-11-28T14:10:00+08:00", "writeoff", "-0.2", "0", { sourceType: "order", sourceId: "PRB-10233", actorName: "Nam Bui", reason: "Refund, made", alreadyDeducted: true }),
+  ledger("l-014", "o-prb-pilot", "s-rice", "2026-11-28T13:40:00+08:00", "sale", "-0.15", "4.85", { sourceType: "order_line", sourceId: "PRB-10233" }),
   ledger("l-013", "o-prb-pilot", "s-chicken", "2026-11-28T13:40:00+08:00", "sale", "-0.2", "0", { sourceType: "order_line", sourceId: "PRB-10233" }),
-  ledger("l-012", "o-prb-pilot", "s-rice", "2026-11-27T18:04:00+08:00", "adjust", "20", "20", { sourceType: "correction", correctionNo: "C-0028", actorName: "Nam Bui", reason: "Assistant: tambah stok beras 20 kg" }),
-  ledger("l-011", "o-prb-pilot", "s-rice", "2026-11-27T18:20:00+08:00", "adjust", "-20", "0", { sourceType: "correction", correctionNo: "C-0029", actorName: "Nam Bui", reason: "Undo of C-0028", reversesCorrectionNo: "C-0028" }),
-  ledger("l-010", "o-prb-pilot", "s-cendol", "2026-11-26T21:00:00+08:00", "writeoff", "-1.2", "0", { sourceType: "correction", correctionNo: "C-0027", actorName: "Nam Nhu Nhoc", reason: "Cendol habis" }),
-  ledger("l-009", "o-prb-pilot", "s-coconut", "2026-11-26T10:00:00+08:00", "receipt", "8", "8", { sourceType: "goods_receipt", sourceId: "GR-0091", actorName: "Nam Nhu Nhoc" }),
-  ledger("l-008", "o-prb-pilot", "s-coconut", "2026-11-27T19:30:00+08:00", "count", "-8", "0", { sourceType: "correction", correctionNo: "C-0026", actorName: "Nam Nhu Nhoc", reason: "Nothing left on the shelf" }),
+  ledger("l-012", "o-prb-pilot", "s-rice", "2026-11-27T18:04:00+08:00", "adjust", "20", "25", { sourceType: "correction", correctionNo: "C-0028", actorName: "Nam Bui", reason: "Assistant: tambah stok beras 20 kg" }),
+  ledger("l-011", "o-prb-pilot", "s-rice", "2026-11-27T18:20:00+08:00", "adjust", "-20", "5", { sourceType: "correction", correctionNo: "C-0029", actorName: "Nam Bui", reason: "Undo of C-0028", reversesCorrectionNo: "C-0028" }),
+  ledger("l-010", "o-prb-pilot", "s-cendol", "2026-11-26T21:00:00+08:00", "writeoff", "-1.2", "0", { sourceType: "correction", correctionNo: "C-0027", actorName: "Nam Nhu Nhoc", reason: "Expired" }),
+  ledger("l-009", "o-prb-pilot", "s-coconut", "2026-11-26T10:00:00+08:00", "receipt", "8", "8", { sourceType: "goods_receipt", sourceId: "GR-0091", actorName: "Nam Nhu Nhoc", reason: "Received by Nam Nhu Nhoc" }),
+  ledger("l-008", "o-prb-pilot", "s-coconut", "2026-11-27T19:30:00+08:00", "count", "-8", "0", { sourceType: "correction", correctionNo: "C-0026", actorName: "Nam Nhu Nhoc" }),
+  /* Opening balances (T-063): HQ loads PRB's count, and loads it again the
+     day before go-live; the later load sets the balance. Each is a count
+     line (PRD 7.5 has no opening kind), told apart by who and why. */
+  ledger("l-205", "o-prb-pilot", "s-rice", "2026-11-25T21:00:00+08:00", "count", "-3", "5", { actorName: "Admin", reason: "Opening count, repeated before go-live" }),
+  ledger("l-204", "o-prb-pilot", "s-chicken", "2026-11-25T21:00:00+08:00", "count", "0", "0.2", { actorName: "Admin", reason: "Opening count, repeated before go-live" }),
+  ledger("l-203", "o-prb-pilot", "s-coconut", "2026-11-25T21:00:00+08:00", "count", "0", "0", { actorName: "Admin", reason: "Opening count" }),
+  ledger("l-202", "o-prb-pilot", "s-cendol", "2026-11-25T21:00:00+08:00", "count", "0", "1.2", { actorName: "Admin", reason: "Opening count, repeated before go-live" }),
+  ledger("l-208", "o-prb-pilot", "s-sambal", "2026-11-25T21:00:00+08:00", "count", "6", "6", { actorName: "Admin", reason: "Opening count" }),
+  ledger("l-207", "o-prb-pilot", "s-sugar", "2026-11-25T21:00:00+08:00", "count", "12", "12", { actorName: "Admin", reason: "Opening count" }),
+  ledger("l-206", "o-prb-pilot", "s-prawn", "2026-11-25T21:00:00+08:00", "count", "4.5", "4.5", { actorName: "Admin", reason: "Opening count" }),
+  ledger("l-201", "o-prb-pilot", "s-rice", "2026-11-20T20:00:00+08:00", "count", "8", "8", { actorName: "Admin", reason: "Opening count" }),
+  ledger("l-200", "o-prb-pilot", "s-chicken", "2026-11-20T20:00:00+08:00", "count", "0.2", "0.2", { actorName: "Admin", reason: "Opening count" }),
+  ledger("l-199", "o-prb-pilot", "s-cendol", "2026-11-20T20:00:00+08:00", "count", "1.2", "1.2", { actorName: "Admin", reason: "Opening count" }),
+  ledger("l-198", "o-e2e-test", "s-e2e-a-breast", "2026-11-28T20:00:00+08:00", "count", "2", "2", { actorName: "Admin", reason: "Opening count" }),
+  ledger("l-197", "o-e2e-test", "s-e2e-a-leg", "2026-11-28T20:00:00+08:00", "count", "4.5", "4.5", { actorName: "Admin", reason: "Opening count" }),
+  ledger("l-196", "o-e2e-test", "s-e2e-a-prawn", "2026-11-28T20:00:00+08:00", "count", "2.5", "2.5", { actorName: "Admin", reason: "Opening count" }),
+  ledger("l-195", "o-e2e-test", "s-e2e-a-rice", "2026-11-28T20:00:00+08:00", "count", "9.55", "9.55", { actorName: "Admin", reason: "Opening count" }),
+  ledger("l-194", "o-e2e-test", "s-e2e-a-sambal", "2026-11-28T20:00:00+08:00", "count", "6", "6", { actorName: "Admin", reason: "Opening count" }),
 ];
+
+/** Each undone correction points at the correction that undid it. */
+for (const undo of ledgerLines) {
+  if (undo.reversesCorrectionNo === null) continue;
+  // A correction can cover several ingredients: mark every line of it.
+  for (const line of ledgerLines) {
+    if (
+      line.outletId === undo.outletId &&
+      line.correctionNo === undo.reversesCorrectionNo
+    )
+      line.undoneByCorrectionNo = undo.correctionNo;
+  }
+}
+
 
 /* ── Opening balances ──────────────────────────────────────────────── */
 

@@ -2,7 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { resolve } from "~/lib/resolve";
 import * as data from "./data";
 import * as demo from "./demo";
-import type { Dish, StockItem } from "./types";
+import { closeDetail } from "./close-detail";
+import { stockDocument, type StockDocumentTarget } from "./stock-document";
+import type { Dish, RegisterClose, StockItem } from "./types";
 
 const LIVE = { staleTime: 30_000 } as const;
 
@@ -18,9 +20,9 @@ export function useMe() {
  * A hub that reports in the fixtures keeps reporting: its last report is
  * "a few seconds ago" at every read, as a live hub's is (every 10s, NR-03).
  */
-function withLiveHub<T extends { hubEnrolledAt: string | null; hubLastReportAt: string | null }>(
-  outlet: T,
-): T {
+function withLiveHub<
+  T extends { hubEnrolledAt: string | null; hubLastReportAt: string | null },
+>(outlet: T): T {
   return outlet.hubEnrolledAt !== null && outlet.hubLastReportAt !== null
     ? { ...outlet, hubLastReportAt: new Date(Date.now() - 6_000).toISOString() }
     : outlet;
@@ -49,7 +51,10 @@ export function useTills(outletId: string) {
   return useQuery({
     queryKey: ["tills", outletId],
     queryFn: () =>
-      resolve(data.tills.filter((t) => t.outletId === outletId), []),
+      resolve(
+        data.tills.filter((t) => t.outletId === outletId),
+        [],
+      ),
     ...LIVE,
   });
 }
@@ -390,10 +395,36 @@ export function useStock(outletId: string | null, lowOrOut: boolean) {
         {
           asOf: null,
           rows: [],
-          totals: { stockValue: "0", out: 0, low: 0, dishesOff: 0, dishesTotal: 0 },
+          totals: {
+            stockValue: "0",
+            out: 0,
+            low: 0,
+            dishesOff: 0,
+            dishesTotal: 0,
+          },
         },
       );
     },
+    ...LIVE,
+  });
+}
+
+/** Everything one order, receipt or correction did to stock. */
+export function useStockDocument(target: StockDocumentTarget | null) {
+  return useQuery({
+    queryKey: ["stock-document", target],
+    queryFn: () => resolve(stockDocument(target!), null),
+    enabled: target !== null,
+    ...LIVE,
+  });
+}
+
+/** The orders, sales and stock of one shift, for the close's tabs. */
+export function useCloseDetail(close: RegisterClose | null) {
+  return useQuery({
+    queryKey: ["register-close-detail", close?.id],
+    queryFn: () => resolve(closeDetail(close!), null),
+    enabled: close !== null,
     ...LIVE,
   });
 }
@@ -452,16 +483,18 @@ export function useAssistantActivity(filters: {
         // Newest first, whatever order they were written in.
         .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
         .filter((a) => {
-        // "hq" is the HQ console's own log: rows that belong to no outlet.
-        const source = filters.outletId === "hq" ? null : filters.outletId;
-        if (a.outletId !== source) return false;
-        const day = a.at.slice(0, 10);
-        if (filters.from !== "" && day < filters.from) return false;
-        if (filters.to !== "" && day > filters.to) return false;
-        if (filters.userId !== "" && a.userId !== filters.userId) return false;
-        if (filters.outcome !== "" && a.outcome !== filters.outcome) return false;
-        return true;
-      });
+          // "hq" is the HQ console's own log: rows that belong to no outlet.
+          const source = filters.outletId === "hq" ? null : filters.outletId;
+          if (a.outletId !== source) return false;
+          const day = a.at.slice(0, 10);
+          if (filters.from !== "" && day < filters.from) return false;
+          if (filters.to !== "" && day > filters.to) return false;
+          if (filters.userId !== "" && a.userId !== filters.userId)
+            return false;
+          if (filters.outcome !== "" && a.outcome !== filters.outcome)
+            return false;
+          return true;
+        });
       const counts = {
         total: rows.length,
         applied: rows.filter(
@@ -639,7 +672,14 @@ export function useStockRequests() {
 
 export function useLedger(
   outletId: string | null,
-  filters: { stockItemId: string; kind: string; from: string; to: string },
+  filters: {
+    stockItemId: string;
+    kind: string;
+    from: string;
+    to: string;
+    /** Part of an order, receipt (GR-) or correction (C-) number. */
+    reference?: string;
+  },
 ) {
   return useQuery({
     queryKey: ["stock-ledger", outletId, filters],
@@ -653,7 +693,19 @@ export function useLedger(
             line.stockItemId !== filters.stockItemId
           )
             return false;
-          if (filters.kind !== "" && line.kind !== filters.kind) return false;
+          // "not_sale" keeps what people did and drops the lines paying writes.
+          if (filters.kind === "not_sale") {
+            if (line.kind === "sale") return false;
+          } else if (filters.kind !== "" && line.kind !== filters.kind)
+            return false;
+          const reference = (filters.reference ?? "").trim().toLowerCase();
+          if (
+            reference !== "" &&
+            !(line.correctionNo ?? line.sourceId ?? "")
+              .toLowerCase()
+              .includes(reference)
+          )
+            return false;
           const day = line.at.slice(0, 10);
           if (filters.from !== "" && day < filters.from) return false;
           if (filters.to !== "" && day > filters.to) return false;

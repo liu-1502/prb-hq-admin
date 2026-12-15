@@ -138,7 +138,7 @@ export default function Login() {
           </Field>
           <Link
             to="/forgot-password"
-            className="self-end rounded-xs text-sm font-medium text-accent-700 hover:underline focus-visible:focus-ring"
+            className="self-end rounded-xs text-sm font-medium text-accent-700 underline underline-offset-2 focus-visible:focus-ring"
           >
             Forgot password?
           </Link>

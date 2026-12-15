@@ -27,7 +27,7 @@ export default function Reset() {
           actions={
             <Link
               to="/login"
-              className="font-medium text-accent-700 hover:underline"
+              className="font-medium text-accent-700 underline underline-offset-2"
             >
               Go to sign in
             </Link>

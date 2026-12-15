@@ -63,7 +63,7 @@ export default function Forgot() {
         </form>
       )}
       <p className="mt-4 text-center text-sm">
-        <Link to="/login" className="font-medium text-accent-700 hover:underline">
+        <Link to="/login" className="font-medium text-accent-700 underline underline-offset-2">
           Back to sign in
         </Link>
       </p>

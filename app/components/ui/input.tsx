@@ -3,7 +3,8 @@ import { XIcon } from "lucide-react";
 import { useRef } from "react";
 import { cn } from "~/lib/cn";
 
-const BASE =
+/** The field's look, for inputs another component renders (a combobox's). */
+export const INPUT_CLASSES =
   // DS states: Default border_neutral · Typing border_brand · Error
   // border_error · Disable bg_neutral_50. Hover is not in the DS (derived).
   "control w-full min-w-0 border border-line-input bg-surface font-sans font-normal text-ink transition-control outline-none placeholder:text-ink-muted hover:border-line-input-hover focus-visible:border-accent-500 disabled:cursor-not-allowed disabled:border-disabled-line disabled:bg-fill-hover disabled:text-ink-disabled aria-invalid:border-error data-invalid:border-error";
@@ -64,7 +65,7 @@ export function Input({
         disabled={disabled}
         readOnly={readOnly}
         placeholder={placeholder}
-        className={cn(BASE, className)}
+        className={cn(INPUT_CLASSES, className)}
         {...props}
       />
     );
@@ -96,7 +97,7 @@ export function Input({
         data-slot="input"
         type={type}
         placeholder={placeholder ?? " "}
-        className={cn(BASE, "pr-9", own)}
+        className={cn(INPUT_CLASSES, "pr-9", own)}
         {...props}
       />
       <button

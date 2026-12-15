@@ -119,6 +119,15 @@
   --neutral-line: #e5e5e5;
   --neutral-text: #262626; /* (derived) the DS's neutral colour is #e5e5e5, too pale for text */
 
+  /* avatars: filled, white initials, picked from the person's name so one
+     person keeps one colour. Green, blue, orange and red are the DS's status
+     colours; pink is (derived), the DS has none. */
+  --avatar-1: var(--info); /* blue */
+  --avatar-2: var(--success); /* green */
+  --avatar-3: #db2777; /* pink (derived) */
+  --avatar-4: var(--warning); /* orange */
+  --avatar-5: var(--error); /* red */
+
   /* calendar */
   --calendar: #f5f5f5;
   --calendar-line: #e5e5e5;
@@ -248,6 +257,11 @@
   --color-destructive-hover: var(--destructive-hover);
   --color-neutral-bg: var(--neutral-bg);
   --color-neutral-text: var(--neutral-text);
+  --color-avatar-1: var(--avatar-1);
+  --color-avatar-2: var(--avatar-2);
+  --color-avatar-3: var(--avatar-3);
+  --color-avatar-4: var(--avatar-4);
+  --color-avatar-5: var(--avatar-5);
   --color-neutral-line: var(--neutral-line);
   --color-calendar: var(--calendar);
   --color-calendar-line: var(--calendar-line);

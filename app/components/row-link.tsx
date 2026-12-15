@@ -33,5 +33,6 @@ export function RowChevron() {
   );
 }
 
-/** Link classes for the cell that names the row: underlined while the row is hovered. */
-export const ROW_LINK = "font-medium text-accent-700 group-hover:underline hover:underline";
+/** Link classes for the cell that names the row. Always underlined, as every
+    text link is: colour alone does not say it can be clicked. */
+export const ROW_LINK = "font-medium text-accent-700 underline underline-offset-2";

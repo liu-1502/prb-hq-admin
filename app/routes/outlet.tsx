@@ -1,5 +1,4 @@
 import {
-  PlusIcon,
 } from "lucide-react";
 import { useState } from "react";
 import type { Route } from "./+types/outlet";
@@ -38,8 +37,8 @@ import { toast } from "~/components/ui/toast";
 import { formatDateTime, parseDecimal } from "~/lib/format";
 import { hubStatus } from "~/lib/hub";
 import { usePending } from "~/lib/pending";
-import { useMe, useOutlet, useTills } from "~/mock/queries";
-import type { Outlet, Till } from "~/mock/types";
+import { useMe, useOutlet } from "~/mock/queries";
+import type { Outlet } from "~/mock/types";
 
 export const meta: Route.MetaFunction = () => [
   { title: "Outlet · PRB HQ Admin" },
@@ -330,131 +329,6 @@ function SettingsTab({ outlet }: { outlet: Outlet }) {
   );
 }
 
-function TillState({ till }: { till: Till }) {
-  if (till.state === "archived")
-    return <StatusBadge tone="neutral">Archived</StatusBadge>;
-  if (till.state === "paired")
-    return <StatusBadge tone="success">Paired</StatusBadge>;
-  return <StatusBadge tone="warning">Not paired</StatusBadge>;
-}
-
-function PairingDialog({
-  till,
-  onClose,
-}: {
-  till: Till;
-  onClose: () => void;
-}) {
-  const [pairing, setPairing] = useState<
-    { code: string; expiresAt: string | null } | null
-  >(null);
-  const [pending, run] = usePending();
-  const code = pairing?.code ?? null;
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Pairing code for {till.name}</DialogTitle>
-          <DialogDescription>
-            {till.state === "paired"
-              ? "A tablet is paired with this till. When the new code is used, that tablet stops working and must be paired again."
-              : "Enter the code on the tablet to pair it with this till."}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogBody className="gap-3">
-          {code === null ? (
-            <p className="text-sm text-ink-secondary">
-              The code is shown once. A new code replaces any earlier unused
-              code.
-            </p>
-          ) : (
-            <div className="flex flex-col items-center gap-1 rounded-xl border border-line-hair bg-fill-hover px-4 py-5">
-              <output
-                aria-label="Pairing code"
-                className="font-mono text-3xl font-semibold tracking-[0.3em] text-ink-heading"
-              >
-                {code}
-              </output>
-              <p className="text-sm text-ink-secondary">
-                {pairing?.expiresAt === null || pairing === null
-                  ? "Use it soon: the code expires."
-                  : `Expires ${formatDateTime(pairing.expiresAt)}. It works once.`}
-              </p>
-            </div>
-          )}
-        </DialogBody>
-        <DialogFooter>
-          <Button variant="plain" onClick={onClose}>
-            {code === null ? "Cancel" : "Done"}
-          </Button>
-          {code === null && (
-            <Button
-              disabled={pending}
-              onClick={() =>
-                run(() =>
-                  setPairing({
-                    code: String(Math.floor(100000 + Math.random() * 900000)),
-                    // The server hands out a code that lives for ten minutes.
-                    expiresAt: new Date(
-                      Date.now() + 10 * 60_000,
-                    ).toISOString(),
-                  }),
-                )
-              }
-            >
-              {pending ? "Creating…" : "Create code"}
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function ArchiveTillDialog({
-  till,
-  onClose,
-}: {
-  till: Till;
-  onClose: () => void;
-}) {
-  const [pending, run] = usePending();
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Archive {till.name}?</DialogTitle>
-          <DialogDescription>
-            {till.state === "paired"
-              ? "The paired tablet stops working at once. "
-              : ""}
-            An archived till cannot be paired or used again, and this cannot be
-            undone here.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="plain" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            variant="destructive"
-            disabled={pending}
-            onClick={() =>
-              run(() => {
-                toast.success(`${till.name} archived`);
-                onClose();
-              })
-            }
-          >
-            {pending ? "Archiving…" : "Archive till"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-
 function EnrolmentDialog({
   outlet,
   onClose,
@@ -614,163 +488,6 @@ function HubTab({ outlet }: { outlet: Outlet }) {
   );
 }
 
-/** The new-till row at the foot of the list — the till's "New station" card. */
-function AddTillRow({ onClose }: { onClose: () => void }) {
-  const [name, setName] = useState("");
-  const [submitted, setSubmitted] = useState(false);
-  const [pending, run] = usePending();
-  const error =
-    submitted && name.trim() === ""
-      ? "Enter a name, for example Till 2."
-      : null;
-
-  return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        setSubmitted(true);
-        if (name.trim() === "") return;
-        const added = name.trim();
-        run(() => {
-          toast.success(`${added} added`);
-          onClose();
-        });
-      }}
-    >
-      <SetupField label="New till name" error={error}>
-        {({ id, describedBy, invalid }) => (
-          <Input
-            id={id}
-            value={name}
-            autoFocus
-            placeholder="e.g. Till 2"
-            aria-invalid={invalid || undefined}
-            aria-describedby={describedBy}
-            onChange={(e) => setName(e.target.value)}
-          />
-        )}
-      </SetupField>
-      <div className="flex justify-end gap-2 pb-3">
-        <Button type="button" variant="plain" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={pending}>
-          {pending ? "Adding…" : "Add till"}
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-type TillDialog =
-  | { kind: "pair"; till: Till }
-  | { kind: "archive"; till: Till };
-
-function TillsTab({ outletId }: { outletId: string }) {
-  const query = useTills(outletId);
-  const me = useMe();
-  const canEdit = me.data?.permissions.includes("manage_outlets") ?? false;
-  const [dialog, setDialog] = useState<TillDialog | null>(null);
-  const [adding, setAdding] = useState(false);
-  const tills = query.data ?? [];
-
-  return (
-    <SetupPage>
-      <SetupSection
-        title="Tills"
-        note="Each till is one tablet at the counter. Pair a tablet with a one-time code."
-        action={
-          canEdit &&
-          !adding &&
-          query.isSuccess && (
-            <Button
-              variant="plain"
-              className="gap-1.5"
-              onClick={() => setAdding(true)}
-            >
-              <PlusIcon size={16} strokeWidth={2.4} aria-hidden="true" />
-              Add till
-            </Button>
-          )
-        }
-      >
-        {query.isPending ? (
-          <LoadingRows label="Loading tills…" rows={2} />
-        ) : query.isError ? (
-          <ErrorState
-            title="Could not load tills."
-            onRetry={() => void query.refetch()}
-          />
-        ) : tills.length === 0 && !adding ? (
-          <EmptyState
-            title="No tills yet"
-            description={
-              canEdit ? "Add the first till." : "An HQ admin can add tills."
-            }
-          />
-        ) : (
-          <SetupBlock>
-            {tills.map((till) => (
-              <div
-                key={till.id}
-                className="flex min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={
-                        till.state === "archived"
-                          ? "text-sm font-medium text-ink-muted"
-                          : "text-sm font-medium text-ink-strong"
-                      }
-                    >
-                      {till.name}
-                    </span>
-                    <TillState till={till} />
-                  </div>
-                  {till.pairedAt !== null && (
-                    <p className="mt-0.5 text-sm text-ink-secondary">
-                      Paired {formatDateTime(till.pairedAt)}
-                    </p>
-                  )}
-                </div>
-                {canEdit && till.state !== "archived" && (
-                  <span className="inline-flex flex-none gap-2">
-                    <Button
-                      variant="plain"
-                      size="compact"
-                      aria-label={`Pairing code for ${till.name}`}
-                      onClick={() => setDialog({ kind: "pair", till })}
-                    >
-                      Pairing code
-                    </Button>
-                    <Button
-                      variant="plain"
-                      size="compact"
-                      aria-label={`Archive ${till.name}`}
-                      onClick={() => setDialog({ kind: "archive", till })}
-                    >
-                      Archive
-                    </Button>
-                  </span>
-                )}
-              </div>
-            ))}
-            {adding && <AddTillRow onClose={() => setAdding(false)} />}
-          </SetupBlock>
-        )}
-      </SetupSection>
-      {dialog?.kind === "pair" && (
-        <PairingDialog till={dialog.till} onClose={() => setDialog(null)} />
-      )}
-      {dialog?.kind === "archive" && (
-        <ArchiveTillDialog till={dialog.till} onClose={() => setDialog(null)} />
-      )}
-    </SetupPage>
-  );
-}
-
 function OutletScreen({ outletId }: { outletId: string }) {
   const query = useOutlet(outletId);
 
@@ -809,7 +526,6 @@ function OutletScreen({ outletId }: { outletId: string }) {
       <Tabs defaultValue="settings" variant="underline" className="gap-6">
         <TabsList>
           <TabsTab value="settings">Settings</TabsTab>
-          <TabsTab value="tills">Tills</TabsTab>
           <TabsTab value="hub">Hub</TabsTab>
         </TabsList>
         <TabsPanel value="settings">
@@ -817,9 +533,6 @@ function OutletScreen({ outletId }: { outletId: string }) {
         </TabsPanel>
         <TabsPanel value="hub">
           <HubTab outlet={outlet} />
-        </TabsPanel>
-        <TabsPanel value="tills">
-          <TillsTab outletId={outlet.id} />
         </TabsPanel>
       </Tabs>
     </section>

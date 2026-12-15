@@ -1,11 +1,17 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
-import { DatePicker } from "~/components/ui/date-picker";
+import { dayFromToday } from "~/components/ui/date-picker";
+import {
+  DateRangeFilter,
+  dateChoiceOf,
+  dateOptions,
+  presetRange,
+} from "~/components/date-range-filter";
 import type { Route } from "./+types/audit";
 
 import { buildCsv, ExportCsvButton, type CsvColumn } from "~/components/csv";
 import { columnHelper, DataTable } from "~/components/data-table";
-import { FilterBar, SearchInput, FilterGroup } from "~/components/filter-bar";
+import { FilterBar, SearchInput } from "~/components/filter-bar";
 import { PermissionGate } from "~/components/permission-gate";
 import {
   EmptyState,
@@ -98,32 +104,16 @@ function AuthTab() {
             ...outlets.map((o) => ({ value: o.id, label: o.name })),
           ]}
         />
-        <FilterGroup>
-          <label className="flex items-center gap-2 text-sm text-ink-secondary">
-            <DatePicker
-              placeholder="From"
-              aria-label="From"
-              className="w-40"
-              value={filters.from}
-              rangeStart={filters.from}
-              rangeEnd={filters.to}
-              max={filters.to || undefined}
-              onChange={(next) => patch({ from: next })}
-            />
-          </label>
-          <label className="flex items-center gap-2 text-sm text-ink-secondary">
-            To
-            <DatePicker
-              placeholder="Any date"
-              className="w-40"
-              value={filters.to}
-              rangeStart={filters.from}
-              rangeEnd={filters.to}
-              min={filters.from || undefined}
-              onChange={(next) => patch({ to: next })}
-            />
-          </label>
-        </FilterGroup>
+        <DateRangeFilter
+          className="w-56"
+          choice={dateChoiceOf(filters.from, filters.to, dayFromToday(0))}
+          options={dateOptions(true)}
+          onPick={(next) => patch(presetRange(next, dayFromToday(0)))}
+          from={filters.from}
+          to={filters.to}
+          onFrom={(next) => patch({ from: next })}
+          onTo={(next) => patch({ to: next })}
+        />
       </FilterBar>
       {query.isPending ? (
         <LoadingRows label="Loading sign-in events…" />

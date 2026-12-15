@@ -36,7 +36,7 @@ import { useMe, useOutlets, useStock } from "~/mock/queries";
 import type { StockLine, StockStatus } from "~/mock/types";
 
 export const meta: Route.MetaFunction = () => [
-  { title: "Stock · PRB HQ Admin" },
+  { title: "Stock levels · PRB HQ Admin" },
 ];
 
 const STATUS: Record<StockStatus, { tone: BadgeVariant; label: string }> = {
@@ -154,7 +154,7 @@ function StockTable({
                     tooltip in a table, its word too on a phone's card. */}
                 <Tooltip content="History">
                   <Link
-                    to={`/stock/history?${new URLSearchParams({ outlet: outletId, item: row.stockItemId })}`}
+                    to={`/stock/history?${new URLSearchParams({ outlet: outletId, item: row.stockItemId, dates: "any" })}`}
                     data-slot="button"
                     className={buttonClasses(
                       "plain",
@@ -217,7 +217,7 @@ export default function Stock() {
   return (
     <section>
       <PageHeader
-        title="Stock"
+        title="Stock levels"
         actions={
           outletId !== null && (
             <div className="flex flex-wrap gap-2">

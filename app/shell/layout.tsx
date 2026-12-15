@@ -33,7 +33,7 @@ import { useAssistantUsage } from "~/lib/assistant-usage";
 import { useAssistantPanel } from "~/lib/assistant-panel";
 import { AssistantPanelBody } from "~/components/assistant-panel";
 import { formatPercent } from "~/lib/format";
-import { Avatar, AvatarFallback, initials } from "~/components/avatar";
+import { Avatar, AvatarFallback, OWN_FILL, initials } from "~/components/avatar";
 import {
   Menu,
   MenuContent,
@@ -71,7 +71,7 @@ function AccountMenu({ collapsed }: { collapsed: boolean }) {
         >
           <Avatar
             tone="tint"
-            className="size-[34px] bg-accent-500 text-sm text-on-accent"
+            className={cn("size-[34px] text-sm", OWN_FILL)}
           >
             <AvatarFallback>{initials(name)}</AvatarFallback>
           </Avatar>

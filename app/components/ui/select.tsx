@@ -2,7 +2,9 @@ import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { Select as BaseSelect } from "@base-ui-components/react/select";
 import { cn } from "~/lib/cn";
 
-export function SelectRoot(props: React.ComponentProps<typeof BaseSelect.Root>) {
+export function SelectRoot(
+  props: React.ComponentProps<typeof BaseSelect.Root>,
+) {
   return <BaseSelect.Root {...props} />;
 }
 
@@ -118,6 +120,7 @@ export function Select({
   options,
   id,
   label,
+  showLabel = false,
   invalid = false,
   describedBy,
   className,
@@ -127,6 +130,8 @@ export function Select({
   options: SelectOption[];
   id?: string;
   label?: string;
+  /** Print the label inside the trigger, quieter than the value ("Outlet: All"). */
+  showLabel?: boolean;
   invalid?: boolean;
   describedBy?: string;
   className?: string;
@@ -145,7 +150,14 @@ export function Select({
         aria-describedby={describedBy}
         className={cn("w-full", className)}
       >
-        <SelectValue />
+        {showLabel && label ? (
+          <span className="flex min-w-0 flex-1 items-center gap-1">
+            <span className="shrink-0 text-ink-secondary">{label}:</span>
+            <SelectValue className="block truncate" />
+          </span>
+        ) : (
+          <SelectValue />
+        )}
       </SelectTrigger>
       <SelectContent>
         {options.map((o) => (
